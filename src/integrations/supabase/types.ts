@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocked_users: {
+        Row: {
+          blocked_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          blocked_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          blocked_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       contacts: {
         Row: {
           contact_id: string
@@ -42,6 +63,8 @@ export type Database = {
           id: string
           joined_at: string
           last_read_at: string
+          muted_until: string | null
+          pinned: boolean
           role: string
           user_id: string
         }
@@ -51,6 +74,8 @@ export type Database = {
           id?: string
           joined_at?: string
           last_read_at?: string
+          muted_until?: string | null
+          pinned?: boolean
           role?: string
           user_id: string
         }
@@ -60,6 +85,8 @@ export type Database = {
           id?: string
           joined_at?: string
           last_read_at?: string
+          muted_until?: string | null
+          pinned?: boolean
           role?: string
           user_id?: string
         }
@@ -79,6 +106,7 @@ export type Database = {
           created_at: string
           created_by: string
           description: string | null
+          disappearing_seconds: number
           id: string
           last_message_at: string
           name: string | null
@@ -89,6 +117,7 @@ export type Database = {
           created_at?: string
           created_by: string
           description?: string | null
+          disappearing_seconds?: number
           id?: string
           last_message_at?: string
           name?: string | null
@@ -99,10 +128,32 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string | null
+          disappearing_seconds?: number
           id?: string
           last_message_at?: string
           name?: string | null
           type?: Database["public"]["Enums"]["conversation_type"]
+        }
+        Relationships: []
+      }
+      follows: {
+        Row: {
+          created_at: string
+          followed_id: string
+          follower_id: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          followed_id: string
+          follower_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          followed_id?: string
+          follower_id?: string
+          id?: string
         }
         Relationships: []
       }
@@ -138,6 +189,35 @@ export type Database = {
           },
         ]
       }
+      message_views: {
+        Row: {
+          id: string
+          message_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        Insert: {
+          id?: string
+          message_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          id?: string
+          message_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_views_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           attachment_name: string | null
@@ -149,9 +229,12 @@ export type Database = {
           deleted_at: string | null
           duration_ms: number | null
           edited_at: string | null
+          expires_at: string | null
           forwarded_from: string | null
           id: string
-          kind: Database["public"]["Enums"]["message_kind"]
+          kind: string
+          pinned_at: string | null
+          pinned_by: string | null
           reply_to: string | null
           sender_id: string
         }
@@ -165,9 +248,12 @@ export type Database = {
           deleted_at?: string | null
           duration_ms?: number | null
           edited_at?: string | null
+          expires_at?: string | null
           forwarded_from?: string | null
           id?: string
-          kind?: Database["public"]["Enums"]["message_kind"]
+          kind?: string
+          pinned_at?: string | null
+          pinned_by?: string | null
           reply_to?: string | null
           sender_id: string
         }
@@ -181,9 +267,12 @@ export type Database = {
           deleted_at?: string | null
           duration_ms?: number | null
           edited_at?: string | null
+          expires_at?: string | null
           forwarded_from?: string | null
           id?: string
-          kind?: Database["public"]["Enums"]["message_kind"]
+          kind?: string
+          pinned_at?: string | null
+          pinned_by?: string | null
           reply_to?: string | null
           sender_id?: string
         }
@@ -219,6 +308,8 @@ export type Database = {
           display_name: string
           id: string
           last_seen: string
+          show_last_seen: boolean
+          show_read_receipts: boolean
           username: string
         }
         Insert: {
@@ -228,6 +319,8 @@ export type Database = {
           display_name: string
           id: string
           last_seen?: string
+          show_last_seen?: boolean
+          show_read_receipts?: boolean
           username: string
         }
         Update: {
@@ -237,9 +330,40 @@ export type Database = {
           display_name?: string
           id?: string
           last_seen?: string
+          show_last_seen?: boolean
+          show_read_receipts?: boolean
           username?: string
         }
         Relationships: []
+      }
+      saved_messages: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_messages_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stories: {
         Row: {
@@ -270,6 +394,38 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      story_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          id?: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_reactions_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       story_views: {
         Row: {
