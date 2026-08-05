@@ -13,10 +13,10 @@ export const Route = createFileRoute("/")({
         content:
           "Pulse is a real-time messenger with direct chats, groups, channels, voice notes, media sharing and 24-hour stories.",
       },
-      { property: "og:title", content: "Pulse — Real-time messaging" },
+      { property: "og:title", content: "Pulse — Real-time messaging for teams and friends" },
       {
         property: "og:description",
-        content: "Direct chats, groups, channels, voice notes and stories in one calm dark-first workspace.",
+        content: "Pulse is a real-time messenger with direct chats, groups, channels, voice notes, media sharing and 24-hour stories.",
       },
     ],
   }),

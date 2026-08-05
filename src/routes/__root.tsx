@@ -80,14 +80,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Pulse — Real-time messaging" },
-      { name: "description", content: "Direct chats, groups, channels, voice notes and stories in real time." },
+      { title: "Pulse — Real-time messaging for teams and friends" },
+      { name: "description", content: "Pulse is a real-time messenger with direct chats, groups, channels, voice notes, media sharing and 24-hour stories." },
       { name: "author", content: "Pulse" },
-      { property: "og:title", content: "Pulse — Real-time messaging" },
-      { property: "og:description", content: "Direct chats, groups, channels, voice notes and stories in real time." },
+      { property: "og:title", content: "Pulse — Real-time messaging for teams and friends" },
+      { property: "og:description", content: "Pulse is a real-time messenger with direct chats, groups, channels, voice notes, media sharing and 24-hour stories." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Pulse — Real-time messaging for teams and friends" },
+      { name: "twitter:description", content: "Pulse is a real-time messenger with direct chats, groups, channels, voice notes, media sharing and 24-hour stories." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/add6e527-f5d0-4424-a45f-6298090dac0f" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/add6e527-f5d0-4424-a45f-6298090dac0f" },
     ],
     links: [
       {
