@@ -27,7 +27,13 @@ function timeOf(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function Attachment({ message, onOpenMedia }: { message: Message; onOpenMedia?: (message: Message) => void }) {
+function Attachment({
+  message,
+  onOpenMedia,
+}: {
+  message: Message;
+  onOpenMedia?: ((message: Message) => void) | undefined;
+}) {
   const url = useSignedUrl("chat-media", message.attachment_url);
 
   if (message.kind === "sticker" || message.kind === "gif") {
@@ -97,8 +103,8 @@ export function MessageItem({
   showAuthor: boolean;
   read: boolean;
   saved: boolean;
-  views?: number;
-  highlight?: boolean;
+  views?: number | undefined;
+  highlight?: boolean | undefined;
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
   onDelete: (message: Message) => void;
@@ -106,7 +112,7 @@ export function MessageItem({
   onPin: (message: Message) => void;
   onSave: (message: Message) => void;
   onForward: (message: Message) => void;
-  onOpenMedia?: (message: Message) => void;
+  onOpenMedia?: ((message: Message) => void) | undefined;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const deleted = !!message.deleted_at;
