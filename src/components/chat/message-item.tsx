@@ -1,9 +1,24 @@
 import { useState } from "react";
-import { Check, CheckCheck, Download, File as FileIcon, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  CornerUpRight,
+  Download,
+  Eye,
+  File as FileIcon,
+  Pencil,
+  Pin,
+  Reply,
+  SmilePlus,
+  Star,
+  Timer,
+  Trash2,
+} from "lucide-react";
 import type { Message, Profile, Reaction } from "@/lib/chat";
 import { useSignedUrl } from "@/lib/use-signed-url";
-import { formatBytes, formatDuration } from "@/lib/media";
+import { formatBytes } from "@/lib/media";
 import { UserAvatar } from "@/components/user-avatar";
+import { VoiceWaveform } from "@/components/chat/voice-waveform";
 import { cn } from "@/lib/utils";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "🔥", "🙏", "😮"];
@@ -12,30 +27,28 @@ function timeOf(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-function Attachment({ message }: { message: Message }) {
+function Attachment({ message, onOpenMedia }: { message: Message; onOpenMedia?: (message: Message) => void }) {
   const url = useSignedUrl("chat-media", message.attachment_url);
 
-  if (message.kind === "image") {
-    return url ? (
-      <a href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl">
-        <img src={url} alt={message.attachment_name ?? "Shared image"} className="max-h-80 w-full object-cover" />
-      </a>
-    ) : (
-      <div className="h-40 w-56 animate-pulse rounded-xl bg-muted" />
+  if (message.kind === "sticker" || message.kind === "gif") {
+    return <span className="block text-5xl leading-none">{message.body ?? "🙂"}</span>;
+  }
+
+  if (message.kind === "image" || message.kind === "video") {
+    if (!url) return <div className="h-40 w-56 animate-pulse rounded-xl bg-muted" />;
+    return (
+      <button type="button" onClick={() => onOpenMedia?.(message)} className="block overflow-hidden rounded-xl">
+        {message.kind === "video" ? (
+          <video src={url} className="max-h-80 w-full rounded-xl object-cover" muted playsInline />
+        ) : (
+          <img src={url} alt={message.attachment_name ?? "Shared image"} className="max-h-80 w-full object-cover" />
+        )}
+      </button>
     );
   }
 
   if (message.kind === "voice") {
-    return (
-      <div className="flex items-center gap-3">
-        {url ? (
-          <audio controls src={url} className="h-9 max-w-[220px]" />
-        ) : (
-          <div className="h-9 w-40 animate-pulse rounded-full bg-muted" />
-        )}
-        <span className="text-xs opacity-70">{formatDuration(message.duration_ms)}</span>
-      </div>
-    );
+    return <VoiceWaveform url={url} id={message.id} durationMs={message.duration_ms} />;
   }
 
   return (
@@ -64,10 +77,17 @@ export function MessageItem({
   mine,
   showAuthor,
   read,
+  saved,
+  views,
+  highlight,
   onReply,
   onEdit,
   onDelete,
   onReact,
+  onPin,
+  onSave,
+  onForward,
+  onOpenMedia,
 }: {
   message: Message;
   sender: Profile | undefined;
@@ -76,10 +96,17 @@ export function MessageItem({
   mine: boolean;
   showAuthor: boolean;
   read: boolean;
+  saved: boolean;
+  views?: number;
+  highlight?: boolean;
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
   onDelete: (message: Message) => void;
   onReact: (message: Message, emoji: string) => void;
+  onPin: (message: Message) => void;
+  onSave: (message: Message) => void;
+  onForward: (message: Message) => void;
+  onOpenMedia?: (message: Message) => void;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const deleted = !!message.deleted_at;
@@ -90,7 +117,7 @@ export function MessageItem({
   }, {});
 
   return (
-    <div className={cn("group flex w-full gap-2", mine ? "justify-end" : "justify-start")}>
+    <div id={`message-${message.id}`} className={cn("group flex w-full gap-2", mine ? "justify-end" : "justify-start")}>
       {!mine && (
         <div className="w-9 shrink-0 self-end">
           {showAuthor && <UserAvatar name={sender?.display_name ?? "?"} path={sender?.avatar_url} size={32} />}
@@ -104,12 +131,19 @@ export function MessageItem({
 
         <div
           className={cn(
-            "relative rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm",
+            "relative rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm transition-shadow",
             mine
               ? "rounded-br-sm bg-bubble-out text-bubble-out-foreground"
               : "rounded-bl-sm bg-bubble-in text-bubble-in-foreground",
+            highlight && "ring-2 ring-primary",
           )}
         >
+          {message.forwarded_from && !deleted && (
+            <div className="mb-1 flex items-center gap-1 text-[11px] italic opacity-70">
+              <CornerUpRight className="h-3 w-3" /> Forwarded
+            </div>
+          )}
+
           {replyTo && !deleted && (
             <div className="mb-2 border-l-2 border-current/40 pl-2 text-xs opacity-75">
               <span className="line-clamp-2">{replyTo.body || replyTo.attachment_name || "Attachment"}</span>
@@ -120,12 +154,23 @@ export function MessageItem({
             <span className="italic opacity-60">This message was deleted</span>
           ) : (
             <div className="space-y-2">
-              {message.kind !== "text" && <Attachment message={message} />}
-              {message.body && <p className="whitespace-pre-wrap break-words">{message.body}</p>}
+              {message.kind !== "text" && <Attachment message={message} onOpenMedia={onOpenMedia} />}
+              {message.body && message.kind !== "sticker" && message.kind !== "gif" && (
+                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+              )}
             </div>
           )}
 
-          <div className="mt-1 flex items-center justify-end gap-1 text-[10px] opacity-70">
+          <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] opacity-70">
+            {message.pinned_at && <Pin className="h-3 w-3" />}
+            {saved && <Star className="h-3 w-3 fill-current" />}
+            {message.expires_at && <Timer className="h-3 w-3" />}
+            {typeof views === "number" && views > 0 && (
+              <span className="flex items-center gap-0.5">
+                <Eye className="h-3 w-3" />
+                {views}
+              </span>
+            )}
             {message.edited_at && !deleted && <span>edited</span>}
             <span>{timeOf(message.created_at)}</span>
             {mine && !deleted && (read ? <CheckCheck className="h-3 w-3" /> : <Check className="h-3 w-3" />)}
@@ -164,6 +209,33 @@ export function MessageItem({
               className="rounded-md p-1 text-muted-foreground hover:text-foreground"
             >
               <Reply className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Forward"
+              onClick={() => onForward(message)}
+              className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+            >
+              <CornerUpRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label={saved ? "Remove from saved" : "Save message"}
+              onClick={() => onSave(message)}
+              className={cn("rounded-md p-1 hover:text-foreground", saved ? "text-accent" : "text-muted-foreground")}
+            >
+              <Star className={cn("h-3.5 w-3.5", saved && "fill-current")} />
+            </button>
+            <button
+              type="button"
+              aria-label={message.pinned_at ? "Unpin message" : "Pin message"}
+              onClick={() => onPin(message)}
+              className={cn(
+                "rounded-md p-1 hover:text-foreground",
+                message.pinned_at ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              <Pin className="h-3.5 w-3.5" />
             </button>
             {mine && (
               <>
