@@ -1,22 +1,23 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Hash, LogOut, MessageCircle, Plus, Search, Users } from "lucide-react";
+import { Archive, BellOff, Hash, LogOut, MessageCircle, Pin, Plus, Search, Star, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useConversations, useMyProfile } from "@/lib/chat";
+import { useConversations, useMyProfile, type ConversationSummary } from "@/lib/chat";
 import { UserAvatar } from "@/components/user-avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NewChatDialog } from "@/components/chat/new-chat-dialog";
 import { ProfileDialog } from "@/components/chat/profile-dialog";
 import { StoriesPanel } from "@/components/chat/stories-panel";
-import { ChannelsPanel, ContactsPanel } from "@/components/chat/side-panels";
+import { ChannelsPanel, ContactsPanel, SavedPanel } from "@/components/chat/side-panels";
 
-type Tab = "chats" | "contacts" | "stories" | "channels";
+type Tab = "chats" | "contacts" | "stories" | "channels" | "saved";
 
 export function ChatSidebar({ userId, className = "" }: { userId: string; className?: string }) {
   const [tab, setTab] = useState<Tab>("chats");
   const [term, setTerm] = useState("");
   const [newChat, setNewChat] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const { data: conversations } = useConversations(userId);
   const { data: profile, refetch: refetchProfile } = useMyProfile(userId);
@@ -27,12 +28,63 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
   const filtered = (conversations ?? []).filter((row) =>
     row.title.toLowerCase().includes(term.trim().toLowerCase()),
   );
+  const archived = filtered.filter((row) => row.membership.archived);
+  const active = filtered.filter((row) => !row.membership.archived);
+  const pinnedChats = active.filter((row) => row.membership.pinned);
+  const regular = active.filter((row) => !row.membership.pinned);
 
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
     void navigate({ to: "/auth", replace: true });
+  }
+
+  function renderRow(row: ConversationSummary) {
+    const muted = !!row.membership.muted_until && new Date(row.membership.muted_until) > new Date();
+    return (
+      <Link
+        key={row.conversation.id}
+        to="/chat/$conversationId"
+        params={{ conversationId: row.conversation.id }}
+        className={`flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent ${
+          params.conversationId === row.conversation.id ? "bg-accent" : ""
+        }`}
+      >
+        <UserAvatar name={row.title} path={row.avatarPath} size={44} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1">
+              {row.membership.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" />}
+              <span className="truncate text-sm font-medium">{row.title}</span>
+            </span>
+            <span className="shrink-0 text-[10px] text-muted-foreground">
+              {row.lastMessage
+                ? new Date(row.lastMessage.created_at).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : ""}
+            </span>
+          </span>
+          <span className="flex items-center justify-between gap-2">
+            <span className="truncate text-xs text-muted-foreground">
+              {row.lastMessage?.deleted_at
+                ? "Message deleted"
+                : (row.lastMessage?.body ?? row.lastMessage?.attachment_name ?? "No messages yet")}
+            </span>
+            <span className="flex shrink-0 items-center gap-1">
+              {muted && <BellOff className="h-3 w-3 text-muted-foreground" />}
+              {row.unread > 0 && !muted && (
+                <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                  {row.unread}
+                </span>
+              )}
+            </span>
+          </span>
+        </span>
+      </Link>
+    );
   }
 
   return (
@@ -81,18 +133,20 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
             ["contacts", Users],
             ["stories", Plus],
             ["channels", Hash],
+            ["saved", Star],
           ] as const
         ).map(([value, Icon]) => (
           <button
             key={value}
             type="button"
             onClick={() => setTab(value)}
+            aria-label={value}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium capitalize transition-colors ${
               tab === value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
-            {value}
+            <span className="hidden lg:inline">{value}</span>
           </button>
         ))}
       </nav>
@@ -108,43 +162,30 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
               <Plus className="h-4 w-4" /> New conversation
             </button>
 
-            {filtered.map((row) => (
-              <Link
-                key={row.conversation.id}
-                to="/chat/$conversationId"
-                params={{ conversationId: row.conversation.id }}
-                className={`flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent ${
-                  params.conversationId === row.conversation.id ? "bg-accent" : ""
-                }`}
-              >
-                <UserAvatar name={row.title} path={row.avatarPath} size={44} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium">{row.title}</span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      {row.lastMessage
-                        ? new Date(row.lastMessage.created_at).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })
-                        : ""}
-                    </span>
-                  </span>
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs text-muted-foreground">
-                      {row.lastMessage?.deleted_at
-                        ? "Message deleted"
-                        : (row.lastMessage?.body ?? row.lastMessage?.attachment_name ?? "No messages yet")}
-                    </span>
-                    {row.unread > 0 && (
-                      <span className="shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                        {row.unread}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </Link>
-            ))}
+            {pinnedChats.length > 0 && (
+              <>
+                <p className="px-2 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Pinned
+                </p>
+                {pinnedChats.map(renderRow)}
+                <div className="my-1 border-t border-border" />
+              </>
+            )}
+
+            {regular.map(renderRow)}
+
+            {archived.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowArchived((v) => !v)}
+                  className="mt-2 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-xs text-muted-foreground hover:bg-accent"
+                >
+                  <Archive className="h-3.5 w-3.5" /> Archived ({archived.length})
+                </button>
+                {showArchived && archived.map(renderRow)}
+              </>
+            )}
 
             {filtered.length === 0 && (
               <p className="px-2 py-6 text-center text-sm text-muted-foreground">No conversations yet.</p>
@@ -155,6 +196,7 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
         {tab === "contacts" && <ContactsPanel userId={userId} />}
         {tab === "stories" && <StoriesPanel userId={userId} />}
         {tab === "channels" && <ChannelsPanel userId={userId} />}
+        {tab === "saved" && <SavedPanel userId={userId} />}
       </div>
 
       {newChat && (

@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { Mic, Paperclip, Send, Square, X, Image as ImageIcon } from "lucide-react";
+import { Mic, Paperclip, Send, Square, Timer, Video, X, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Message } from "@/lib/chat";
 import { extensionOf, uploadFile } from "@/lib/media";
+import { EmojiPicker } from "@/components/chat/emoji-picker";
 
 type Draft = { replyTo: Message | null; editing: Message | null };
 
@@ -11,25 +12,37 @@ export function Composer({
   conversationId,
   userId,
   draft,
+  disappearingSeconds = 0,
+  onTyping,
   onClearDraft,
   onSent,
 }: {
   conversationId: string;
   userId: string;
   draft: Draft;
+  disappearingSeconds?: number;
+  onTyping?: () => void;
   onClearDraft: () => void;
   onSent: () => void;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [level, setLevel] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
 
   const activeText = draft.editing ? (text || draft.editing.body) : text;
+
+  function expiryPatch() {
+    return disappearingSeconds > 0
+      ? { expires_at: new Date(Date.now() + disappearingSeconds * 1000).toISOString() }
+      : {};
+  }
 
   async function submitText() {
     const body = (draft.editing ? activeText : text)?.trim();
@@ -49,6 +62,7 @@ export function Composer({
           kind: "text",
           body,
           reply_to: draft.replyTo?.id ?? null,
+          ...expiryPatch(),
         });
         if (error) throw error;
       }
@@ -62,9 +76,25 @@ export function Composer({
     }
   }
 
-  async function sendAttachment(file: File, kind: "image" | "file") {
-    if (file.size > 25 * 1024 * 1024) {
-      toast.error("Files must be smaller than 25 MB");
+  async function sendSticker(sticker: string) {
+    const { error } = await supabase.from("messages").insert({
+      conversation_id: conversationId,
+      sender_id: userId,
+      kind: "sticker",
+      body: sticker,
+      reply_to: draft.replyTo?.id ?? null,
+      ...expiryPatch(),
+    });
+    if (error) toast.error(error.message);
+    else {
+      onClearDraft();
+      onSent();
+    }
+  }
+
+  async function sendAttachment(file: File, kind: "image" | "file" | "video") {
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("Files must be smaller than 50 MB");
       return;
     }
     setBusy(true);
@@ -79,6 +109,7 @@ export function Composer({
         attachment_name: file.name,
         attachment_size: file.size,
         reply_to: draft.replyTo?.id ?? null,
+        ...expiryPatch(),
       });
       if (error) throw error;
       onClearDraft();
@@ -97,11 +128,27 @@ export function Composer({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const context = new AudioContext();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 256;
+      context.createMediaStreamSource(stream).connect(analyser);
+      const buffer = new Uint8Array(analyser.frequencyBinCount);
+      let raf = 0;
+      const tick = () => {
+        analyser.getByteFrequencyData(buffer);
+        setLevel(buffer.reduce((a, b) => a + b, 0) / buffer.length / 255);
+        raf = requestAnimationFrame(tick);
+      };
+      tick();
+
       const recorder = new MediaRecorder(stream);
       chunksRef.current = [];
       startedAtRef.current = Date.now();
       recorder.ondataavailable = (event) => chunksRef.current.push(event.data);
       recorder.onstop = async () => {
+        cancelAnimationFrame(raf);
+        void context.close();
+        setLevel(0);
         stream.getTracks().forEach((track) => track.stop());
         setRecording(false);
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
@@ -117,6 +164,7 @@ export function Composer({
             attachment_url: path,
             duration_ms: duration,
             reply_to: draft.replyTo?.id ?? null,
+            ...expiryPatch(),
           });
           if (error) throw error;
           onClearDraft();
@@ -149,6 +197,27 @@ export function Composer({
         </div>
       )}
 
+      {disappearingSeconds > 0 && (
+        <p className="mb-2 flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground">
+          <Timer className="h-3 w-3" /> Messages disappear after{" "}
+          {disappearingSeconds >= 86400
+            ? `${Math.round(disappearingSeconds / 86400)} day(s)`
+            : `${Math.round(disappearingSeconds / 3600)} hour(s)`}
+        </p>
+      )}
+
+      {recording && (
+        <div className="mb-2 flex h-8 items-center gap-[3px] px-1">
+          {Array.from({ length: 40 }).map((_, index) => (
+            <span
+              key={index}
+              className="w-[3px] rounded-full bg-destructive transition-all"
+              style={{ height: `${18 + Math.abs(Math.sin(index * 0.7)) * level * 82}%` }}
+            />
+          ))}
+        </div>
+      )}
+
       <div className="flex items-end gap-2">
         <input
           ref={fileInputRef}
@@ -171,7 +240,19 @@ export function Composer({
             event.target.value = "";
           }}
         />
+        <input
+          ref={videoInputRef}
+          type="file"
+          accept="video/*"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void sendAttachment(file, "video");
+            event.target.value = "";
+          }}
+        />
 
+        <EmojiPicker onEmoji={(emoji) => setText((prev) => prev + emoji)} onSticker={(s) => void sendSticker(s)} />
         <button
           type="button"
           aria-label="Attach image"
@@ -179,6 +260,14 @@ export function Composer({
           className="flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-foreground"
         >
           <ImageIcon className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          aria-label="Attach video"
+          onClick={() => videoInputRef.current?.click()}
+          className="hidden h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-foreground sm:flex"
+        >
+          <Video className="h-4 w-4" />
         </button>
         <button
           type="button"
@@ -191,7 +280,10 @@ export function Composer({
 
         <textarea
           value={activeText ?? ""}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+            onTyping?.();
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();
