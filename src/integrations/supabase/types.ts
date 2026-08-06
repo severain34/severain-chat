@@ -308,6 +308,7 @@ export type Database = {
           display_name: string
           id: string
           last_seen: string
+          phone: string | null
           show_last_seen: boolean
           show_read_receipts: boolean
           username: string
@@ -319,6 +320,7 @@ export type Database = {
           display_name: string
           id: string
           last_seen?: string
+          phone?: string | null
           show_last_seen?: boolean
           show_read_receipts?: boolean
           username: string
@@ -330,6 +332,7 @@ export type Database = {
           display_name?: string
           id?: string
           last_seen?: string
+          phone?: string | null
           show_last_seen?: boolean
           show_read_receipts?: boolean
           username?: string

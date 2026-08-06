@@ -4,15 +4,17 @@ import { toast } from "sonner";
 import { MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { signInWithIdentifier, checkIdentifierAvailable } from "@/lib/auth.functions";
+import { normalizePhone } from "@/lib/auth-shared";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
       { title: "Sign in — Pulse Messenger" },
-      { name: "description", content: "Sign in to Pulse to message friends, groups and channels in real time." },
+      { name: "description", content: "Sign in to Pulse with your username, email or phone number." },
       { property: "og:title", content: "Sign in — Pulse Messenger" },
-      { property: "og:description", content: "Sign in to Pulse to message friends, groups and channels in real time." },
+      { property: "og:description", content: "Sign in to Pulse with your username, email or phone number." },
     ],
   }),
   component: AuthPage,
@@ -21,7 +23,9 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [identifier, setIdentifier] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -43,19 +47,32 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
+        const taken = await checkIdentifierAvailable({
+          data: { username: username.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}) },
+        });
+        if (!taken.username) throw new Error("That username is already taken");
+        if (!taken.phone) throw new Error("That phone number is already in use");
+
         const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { username: username.trim().toLowerCase(), display_name: displayName.trim() || username.trim() },
+            data: {
+              username: username.trim().toLowerCase(),
+              display_name: displayName.trim() || username.trim(),
+              phone: phone.trim() ? normalizePhone(phone) : null,
+            },
           },
         });
         if (error) throw error;
         setSentConfirmation(true);
         toast.success("Check your inbox to confirm your account");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const session = await signInWithIdentifier({
+          data: { identifier: identifier.trim(), password },
+        });
+        const { error } = await supabase.auth.setSession(session);
         if (error) throw error;
       }
     } catch (error) {
@@ -72,6 +89,7 @@ function AuthPage() {
       return;
     }
   }
+
 
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-2">
@@ -100,7 +118,9 @@ function AuthPage() {
               {mode === "signin" ? "Welcome back" : "Create your account"}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {mode === "signin" ? "Sign in to continue to Pulse." : "Pick a username your contacts can find."}
+              {mode === "signin"
+                ? "Use your username, email or phone number."
+                : "Pick a username your contacts can find."}
             </p>
           </div>
 
@@ -111,7 +131,7 @@ function AuthPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
-              {mode === "signup" && (
+              {mode === "signup" ? (
                 <>
                   <input
                     value={username}
@@ -130,25 +150,44 @@ function AuthPage() {
                     placeholder="Display name"
                     className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
                   />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
+                  />
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    maxLength={20}
+                    placeholder="Phone number (optional)"
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
+                  />
                 </>
+              ) : (
+                <input
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  required
+                  autoComplete="username"
+                  placeholder="Username, email or phone"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
+                />
               )}
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder="you@example.com"
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
-              />
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={6}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 placeholder="Password"
                 className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
               />
+
               <button
                 type="submit"
                 disabled={busy}
