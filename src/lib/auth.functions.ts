@@ -1,28 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
-
-const identifierSchema = z.object({
-  identifier: z.string().trim().min(3).max(255),
-  password: z.string().min(6).max(200),
-});
-
-const signUpSchema = z.object({
-  email: z.string().trim().email().max(255),
-  password: z.string().min(6).max(200),
-  username: z
-    .string()
-    .trim()
-    .min(3)
-    .max(24)
-    .regex(/^[a-zA-Z0-9_]+$/),
-  displayName: z.string().trim().max(60).optional(),
-  phone: z.string().trim().max(20).optional(),
-});
-
-function normalizePhone(value: string) {
-  const digits = value.replace(/[^\d+]/g, "");
-  return digits.startsWith("+") ? `+${digits.slice(1).replace(/\D/g, "")}` : digits;
-}
+import { availabilitySchema, identifierSchema, looksLikePhone, normalizePhone } from "@/lib/auth-shared";
 
 /**
  * Sign in with a username, email address or phone number.
@@ -40,11 +17,9 @@ export const signInWithIdentifier = createServerFn({ method: "POST" })
       email = raw.toLowerCase();
     } else {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const isPhone = /^\+?[\d\s()-]{6,20}$/.test(raw);
-      const query = supabaseAdmin.from("profiles").select("id").limit(1);
-      const { data: profile } = isPhone
-        ? await query.eq("phone", normalizePhone(raw)).maybeSingle()
-        : await query.ilike("username", raw.toLowerCase()).maybeSingle();
+      const { data: profile } = looksLikePhone(raw)
+        ? await supabaseAdmin.from("profiles").select("id").eq("phone", normalizePhone(raw)).maybeSingle()
+        : await supabaseAdmin.from("profiles").select("id").ilike("username", raw.toLowerCase()).maybeSingle();
 
       if (profile) {
         const { data: found } = await supabaseAdmin.auth.admin.getUserById(profile.id);
@@ -80,9 +55,7 @@ export const signInWithIdentifier = createServerFn({ method: "POST" })
 
 /** Check whether a username or phone number is already taken. */
 export const checkIdentifierAvailable = createServerFn({ method: "POST" })
-  .inputValidator((data) =>
-    z.object({ username: z.string().trim().max(24).optional(), phone: z.string().trim().max(20).optional() }).parse(data),
-  )
+  .inputValidator((data) => availabilitySchema.parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const result = { username: true, phone: true };
@@ -104,9 +77,3 @@ export const checkIdentifierAvailable = createServerFn({ method: "POST" })
     }
     return result;
   });
-
-/** Normalise a phone number the same way the sign-in resolver does. */
-export const normalizePhoneNumber = normalizePhone;
-
-export type SignUpInput = z.infer<typeof signUpSchema>;
-export { signUpSchema };
