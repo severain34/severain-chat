@@ -4,15 +4,17 @@ import { toast } from "sonner";
 import { MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { signInWithIdentifier, checkIdentifierAvailable } from "@/lib/auth.functions";
+import { normalizePhone } from "@/lib/auth-shared";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
       { title: "Sign in — Pulse Messenger" },
-      { name: "description", content: "Sign in to Pulse to message friends, groups and channels in real time." },
+      { name: "description", content: "Sign in to Pulse with your username, email or phone number." },
       { property: "og:title", content: "Sign in — Pulse Messenger" },
-      { property: "og:description", content: "Sign in to Pulse to message friends, groups and channels in real time." },
+      { property: "og:description", content: "Sign in to Pulse with your username, email or phone number." },
     ],
   }),
   component: AuthPage,
@@ -21,7 +23,9 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [identifier, setIdentifier] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -43,19 +47,32 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
+        const taken = await checkIdentifierAvailable({
+          data: { username: username.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}) },
+        });
+        if (!taken.username) throw new Error("That username is already taken");
+        if (!taken.phone) throw new Error("That phone number is already in use");
+
         const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { username: username.trim().toLowerCase(), display_name: displayName.trim() || username.trim() },
+            data: {
+              username: username.trim().toLowerCase(),
+              display_name: displayName.trim() || username.trim(),
+              phone: phone.trim() ? normalizePhone(phone) : null,
+            },
           },
         });
         if (error) throw error;
         setSentConfirmation(true);
         toast.success("Check your inbox to confirm your account");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const session = await signInWithIdentifier({
+          data: { identifier: identifier.trim(), password },
+        });
+        const { error } = await supabase.auth.setSession(session);
         if (error) throw error;
       }
     } catch (error) {
@@ -72,6 +89,7 @@ function AuthPage() {
       return;
     }
   }
+
 
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-2">
