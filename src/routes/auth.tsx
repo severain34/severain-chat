@@ -118,7 +118,9 @@ function AuthPage() {
               {mode === "signin" ? "Welcome back" : "Create your account"}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {mode === "signin" ? "Sign in to continue to Pulse." : "Pick a username your contacts can find."}
+              {mode === "signin"
+                ? "Use your username, email or phone number."
+                : "Pick a username your contacts can find."}
             </p>
           </div>
 
@@ -129,7 +131,7 @@ function AuthPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
-              {mode === "signup" && (
+              {mode === "signup" ? (
                 <>
                   <input
                     value={username}
@@ -148,25 +150,44 @@ function AuthPage() {
                     placeholder="Display name"
                     className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
                   />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
+                  />
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    maxLength={20}
+                    placeholder="Phone number (optional)"
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
+                  />
                 </>
+              ) : (
+                <input
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  required
+                  autoComplete="username"
+                  placeholder="Username, email or phone"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
+                />
               )}
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder="you@example.com"
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
-              />
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={6}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 placeholder="Password"
                 className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
               />
+
               <button
                 type="submit"
                 disabled={busy}
