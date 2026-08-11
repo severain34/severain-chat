@@ -154,10 +154,15 @@ export function MessageItem({
           )}
 
           {replyTo && !deleted && (
-            <div className="mb-2 border-l-2 border-current/40 pl-2 text-xs opacity-75">
+            <button
+              type="button"
+              onClick={() => onJumpTo?.(replyTo.id)}
+              className="mb-2 block w-full border-l-2 border-current/40 pl-2 text-left text-xs opacity-75 hover:opacity-100"
+            >
               <span className="line-clamp-2">{replyTo.body || replyTo.attachment_name || "Attachment"}</span>
-            </div>
+            </button>
           )}
+
 
           {deleted ? (
             <span className="italic opacity-60">This message was deleted</span>
