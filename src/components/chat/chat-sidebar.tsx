@@ -205,9 +205,54 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
               </>
             )}
 
-            {filtered.length === 0 && (
+            {searching && (search?.people.length || search?.messages.length) ? (
+              <>
+                {search.people.length > 0 && (
+                  <>
+                    <p className="px-2 pt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      People
+                    </p>
+                    {search.people.map((person) => (
+                      <button
+                        key={person.id}
+                        type="button"
+                        onClick={() => void openDirect(person.id)}
+                        className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-accent"
+                      >
+                        <UserAvatar name={person.display_name} path={person.avatar_url} size={36} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{person.display_name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">@{person.username}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </>
+                )}
+                {search.messages.length > 0 && (
+                  <>
+                    <p className="px-2 pt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Messages
+                    </p>
+                    {search.messages.map(({ message, title }) => (
+                      <Link
+                        key={message.id}
+                        to="/chat/$conversationId"
+                        params={{ conversationId: message.conversation_id }}
+                        className="block rounded-xl px-2 py-2 hover:bg-accent"
+                      >
+                        <span className="block truncate text-xs font-medium">{title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{message.body}</span>
+                      </Link>
+                    ))}
+                  </>
+                )}
+              </>
+            ) : null}
+
+            {filtered.length === 0 && !searching && (
               <p className="px-2 py-6 text-center text-sm text-muted-foreground">No conversations yet.</p>
             )}
+
           </div>
         )}
 
