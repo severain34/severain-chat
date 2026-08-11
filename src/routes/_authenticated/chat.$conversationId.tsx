@@ -56,6 +56,15 @@ function ConversationPage() {
   const [forwarding, setForwarding] = useState<Message | null>(null);
   const [mediaIndex, setMediaIndex] = useState<number | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
+
+  function onScroll() {
+    const el = listRef.current;
+    if (!el) return;
+    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 120);
+  }
+
 
   const messages = useMemo(() => {
     const now = Date.now();
