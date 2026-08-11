@@ -127,8 +127,10 @@ function ConversationPage() {
   }
 
   return (
-    <div className="flex h-screen w-full flex-col">
+    <div className="flex h-screen w-full">
+      <div className="relative flex min-w-0 flex-1 flex-col">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface/80 px-3 py-3 backdrop-blur md:px-5">
+
         <div className="flex min-w-0 items-center gap-3">
           <Link
             to="/chat"
