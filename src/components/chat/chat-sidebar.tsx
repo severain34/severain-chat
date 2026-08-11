@@ -3,7 +3,14 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Archive, BellOff, Hash, LogOut, MessageCircle, Pin, Plus, Search, Star, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useConversations, useMyProfile, type ConversationSummary } from "@/lib/chat";
+import {
+  findOrCreateDirect,
+  useConversations,
+  useGlobalSearch,
+  useMyProfile,
+  type ConversationSummary,
+} from "@/lib/chat";
+
 import { UserAvatar } from "@/components/user-avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NewChatDialog } from "@/components/chat/new-chat-dialog";
