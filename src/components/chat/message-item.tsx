@@ -94,6 +94,7 @@ export function MessageItem({
   onSave,
   onForward,
   onOpenMedia,
+  onJumpTo,
 }: {
   message: Message;
   sender: Profile | undefined;
@@ -113,6 +114,7 @@ export function MessageItem({
   onSave: (message: Message) => void;
   onForward: (message: Message) => void;
   onOpenMedia?: ((message: Message) => void) | undefined;
+  onJumpTo?: ((messageId: string) => void) | undefined;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const deleted = !!message.deleted_at;
@@ -121,6 +123,7 @@ export function MessageItem({
     acc[r.emoji] = (acc[r.emoji] ?? 0) + 1;
     return acc;
   }, {});
+
 
   return (
     <div id={`message-${message.id}`} className={cn("group flex w-full gap-2", mine ? "justify-end" : "justify-start")}>
