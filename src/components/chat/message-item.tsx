@@ -2,7 +2,9 @@ import { useState } from "react";
 import {
   Check,
   CheckCheck,
+  Copy,
   CornerUpRight,
+
   Download,
   Eye,
   File as FileIcon,
