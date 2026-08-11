@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BellOff, Hash, Pin, Search, Users, X } from "lucide-react";
+import { ArrowLeft, BellOff, ChevronDown, Hash, Pin, Search, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
