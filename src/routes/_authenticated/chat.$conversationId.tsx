@@ -22,7 +22,18 @@ import { Composer } from "@/components/chat/composer";
 import { ChatMenu } from "@/components/chat/chat-menu";
 import { ForwardDialog } from "@/components/chat/forward-dialog";
 import { Lightbox } from "@/components/chat/lightbox";
+import { GroupPanel } from "@/components/chat/group-panel";
 import { UserAvatar } from "@/components/user-avatar";
+
+function dayLabel(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+}
+
 
 export const Route = createFileRoute("/_authenticated/chat/$conversationId")({
   component: ConversationPage,
