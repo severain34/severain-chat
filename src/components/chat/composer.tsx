@@ -27,6 +27,18 @@ export function Composer({
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const draftKey = `draft:${conversationId}`;
+
+  useEffect(() => {
+    setText(window.localStorage.getItem(`draft:${conversationId}`) ?? "");
+  }, [conversationId]);
+
+  useEffect(() => {
+    if (text) window.localStorage.setItem(draftKey, text);
+    else window.localStorage.removeItem(draftKey);
+  }, [text, draftKey]);
+
   const [recording, setRecording] = useState(false);
   const [level, setLevel] = useState(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
