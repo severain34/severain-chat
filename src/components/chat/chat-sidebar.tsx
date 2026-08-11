@@ -3,7 +3,14 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { Archive, BellOff, Hash, LogOut, MessageCircle, Pin, Plus, Search, Star, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useConversations, useMyProfile, type ConversationSummary } from "@/lib/chat";
+import {
+  findOrCreateDirect,
+  useConversations,
+  useGlobalSearch,
+  useMyProfile,
+  type ConversationSummary,
+} from "@/lib/chat";
+
 import { UserAvatar } from "@/components/user-avatar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NewChatDialog } from "@/components/chat/new-chat-dialog";
@@ -25,6 +32,9 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
   const queryClient = useQueryClient();
   const params = useParams({ strict: false }) as { conversationId?: string };
 
+  const { data: search } = useGlobalSearch(term, userId, conversations ?? []);
+  const searching = term.trim().length >= 2;
+
   const filtered = (conversations ?? []).filter((row) =>
     row.title.toLowerCase().includes(term.trim().toLowerCase()),
   );
@@ -32,6 +42,14 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
   const active = filtered.filter((row) => !row.membership.archived);
   const pinnedChats = active.filter((row) => row.membership.pinned);
   const regular = active.filter((row) => !row.membership.pinned);
+
+  async function openDirect(otherId: string) {
+    const id = await findOrCreateDirect(userId, otherId);
+    setTerm("");
+    void navigate({ to: "/chat/$conversationId", params: { conversationId: id } });
+  }
+
+
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -187,9 +205,54 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
               </>
             )}
 
-            {filtered.length === 0 && (
+            {searching && (search?.people.length || search?.messages.length) ? (
+              <>
+                {search.people.length > 0 && (
+                  <>
+                    <p className="px-2 pt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      People
+                    </p>
+                    {search.people.map((person) => (
+                      <button
+                        key={person.id}
+                        type="button"
+                        onClick={() => void openDirect(person.id)}
+                        className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-accent"
+                      >
+                        <UserAvatar name={person.display_name} path={person.avatar_url} size={36} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{person.display_name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">@{person.username}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </>
+                )}
+                {search.messages.length > 0 && (
+                  <>
+                    <p className="px-2 pt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Messages
+                    </p>
+                    {search.messages.map(({ message, title }) => (
+                      <Link
+                        key={message.id}
+                        to="/chat/$conversationId"
+                        params={{ conversationId: message.conversation_id }}
+                        className="block rounded-xl px-2 py-2 hover:bg-accent"
+                      >
+                        <span className="block truncate text-xs font-medium">{title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{message.body}</span>
+                      </Link>
+                    ))}
+                  </>
+                )}
+              </>
+            ) : null}
+
+            {filtered.length === 0 && !searching && (
               <p className="px-2 py-6 text-center text-sm text-muted-foreground">No conversations yet.</p>
             )}
+
           </div>
         )}
 

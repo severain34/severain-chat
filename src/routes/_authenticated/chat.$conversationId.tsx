@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BellOff, Hash, Pin, Search, Users, X } from "lucide-react";
+import { ArrowLeft, BellOff, ChevronDown, Hash, Pin, Search, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -22,7 +22,18 @@ import { Composer } from "@/components/chat/composer";
 import { ChatMenu } from "@/components/chat/chat-menu";
 import { ForwardDialog } from "@/components/chat/forward-dialog";
 import { Lightbox } from "@/components/chat/lightbox";
+import { GroupPanel } from "@/components/chat/group-panel";
 import { UserAvatar } from "@/components/user-avatar";
+
+function dayLabel(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+}
+
 
 export const Route = createFileRoute("/_authenticated/chat/$conversationId")({
   component: ConversationPage,
@@ -45,6 +56,15 @@ function ConversationPage() {
   const [forwarding, setForwarding] = useState<Message | null>(null);
   const [mediaIndex, setMediaIndex] = useState<number | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [atBottom, setAtBottom] = useState(true);
+
+  function onScroll() {
+    const el = listRef.current;
+    if (!el) return;
+    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 120);
+  }
+
 
   const messages = useMemo(() => {
     const now = Date.now();
@@ -127,8 +147,10 @@ function ConversationPage() {
   }
 
   return (
-    <div className="flex h-screen w-full flex-col">
+    <div className="flex h-screen w-full">
+      <div className="relative flex min-w-0 flex-1 flex-col">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-surface/80 px-3 py-3 backdrop-blur md:px-5">
+
         <div className="flex min-w-0 items-center gap-3">
           <Link
             to="/chat"
@@ -222,59 +244,45 @@ function ConversationPage() {
         </div>
       )}
 
-      {infoOpen && conversation && (
-        <div className="border-b border-border bg-surface px-4 py-3 text-xs text-muted-foreground md:px-5">
-          <p className="mb-1 font-display text-sm font-semibold text-foreground">Chat info</p>
-          <p>{conversation.description ?? "No description"}</p>
-          <p className="mt-1">
-            {conversation.type} · {meta?.members.length ?? 0} members · {mediaMessages.length} media ·{" "}
-            {messages.length} messages
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(meta?.participants ?? []).map((p) => (
-              <Link
-                key={p.id}
-                to="/u/$username"
-                params={{ username: p.username }}
-                className="rounded-full border border-border px-2 py-1 hover:text-foreground"
-              >
-                @{p.username}
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="flex-1 space-y-3 overflow-y-auto px-3 py-4 md:px-6">
+      <div ref={listRef} onScroll={onScroll} className="relative flex-1 space-y-3 overflow-y-auto px-3 py-4 md:px-6">
         {messages.map((message, index) => {
           const previous = messages[index - 1];
           const showAuthor = !previous || previous.sender_id !== message.sender_id;
+          const showDate =
+            !previous || new Date(previous.created_at).toDateString() !== new Date(message.created_at).toDateString();
           return (
-            <MessageItem
-              key={message.id}
-              message={message}
-              sender={data?.profileMap.get(message.sender_id)}
-              replyTo={message.reply_to ? messages.find((m) => m.id === message.reply_to) : undefined}
-              reactions={(data?.reactions ?? []).filter((r) => r.message_id === message.id)}
-              mine={message.sender_id === userId}
-              showAuthor={showAuthor}
-              saved={!!savedIds?.has(message.id)}
-              views={conversation?.type === "channel" ? viewCounts?.get(message.id) : undefined}
-              highlight={term.trim().length > 1 && matches.some((m) => m.id === message.id)}
-              read={(meta?.members ?? []).some(
-                (m) => m.user_id !== userId && new Date(m.last_read_at) >= new Date(message.created_at),
+            <div key={message.id} className="space-y-3">
+              {showDate && (
+                <div className="flex justify-center">
+                  <span className="rounded-full bg-surface px-3 py-1 text-[11px] text-muted-foreground shadow-sm">
+                    {dayLabel(message.created_at)}
+                  </span>
+                </div>
               )}
-              onReply={(m) => setDraft({ replyTo: m, editing: null })}
-              onEdit={(m) => setDraft({ replyTo: null, editing: m })}
-              onDelete={(m) => void remove(m)}
-              onReact={(m, emoji) => void react(m, emoji)}
-              onPin={(m) => void togglePinned(m, userId).then(() => refetch())}
-              onSave={(m) =>
-                void toggleSaved(userId, m.id, !!savedIds?.has(m.id)).then(() => refetchSaved())
-              }
-              onForward={(m) => setForwarding(m)}
-              onOpenMedia={(m) => setMediaIndex(mediaMessages.findIndex((x) => x.id === m.id))}
-            />
+              <MessageItem
+                message={message}
+                sender={data?.profileMap.get(message.sender_id)}
+                replyTo={message.reply_to ? messages.find((m) => m.id === message.reply_to) : undefined}
+                reactions={(data?.reactions ?? []).filter((r) => r.message_id === message.id)}
+                mine={message.sender_id === userId}
+                showAuthor={showAuthor}
+                saved={!!savedIds?.has(message.id)}
+                views={conversation?.type === "channel" ? viewCounts?.get(message.id) : undefined}
+                highlight={term.trim().length > 1 && matches.some((m) => m.id === message.id)}
+                read={(meta?.members ?? []).some(
+                  (m) => m.user_id !== userId && new Date(m.last_read_at) >= new Date(message.created_at),
+                )}
+                onReply={(m) => setDraft({ replyTo: m, editing: null })}
+                onEdit={(m) => setDraft({ replyTo: null, editing: m })}
+                onDelete={(m) => void remove(m)}
+                onReact={(m, emoji) => void react(m, emoji)}
+                onPin={(m) => void togglePinned(m, userId).then(() => refetch())}
+                onSave={(m) => void toggleSaved(userId, m.id, !!savedIds?.has(m.id)).then(() => refetchSaved())}
+                onForward={(m) => setForwarding(m)}
+                onOpenMedia={(m) => setMediaIndex(mediaMessages.findIndex((x) => x.id === m.id))}
+                onJumpTo={scrollTo}
+              />
+            </div>
           );
         })}
         {messages.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">Say hello 👋</p>}
@@ -283,6 +291,17 @@ function ConversationPage() {
         )}
         <div ref={bottomRef} />
       </div>
+
+      {!atBottom && (
+        <button
+          type="button"
+          onClick={() => bottomRef.current?.scrollIntoView({ behavior: "smooth" })}
+          aria-label="Scroll to latest messages"
+          className="absolute bottom-24 right-6 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground shadow-lg hover:text-foreground"
+        >
+          <ChevronDown className="h-4 w-4" />
+        </button>
+      )}
 
       <Composer
         conversationId={conversationId}
@@ -306,6 +325,21 @@ function ConversationPage() {
           onClose={() => setMediaIndex(null)}
         />
       )}
+      </div>
+
+      {infoOpen && conversation && (
+        <GroupPanel
+          conversation={conversation}
+          members={meta?.members ?? []}
+          participants={meta?.participants ?? []}
+          media={mediaMessages}
+          userId={userId}
+          onClose={() => setInfoOpen(false)}
+          onChanged={() => void refetchMeta()}
+          onOpenMedia={(m) => setMediaIndex(mediaMessages.findIndex((x) => x.id === m.id))}
+        />
+      )}
     </div>
   );
 }
+

@@ -582,3 +582,64 @@ export function useSaved(userId: string | null) {
     },
   });
 }
+
+/* ---------------------------------------------------------------------------
+ * Group / channel administration + global search
+ * ------------------------------------------------------------------------ */
+
+export async function addMembers(conversationId: string, userIds: string[]) {
+  if (userIds.length === 0) return;
+  const { error } = await supabase
+    .from("conversation_members")
+    .insert(userIds.map((user_id) => ({ conversation_id: conversationId, user_id, role: "member" })));
+  if (error) throw error;
+}
+
+export async function removeMember(conversationId: string, userId: string) {
+  const { error } = await supabase
+    .from("conversation_members")
+    .delete()
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
+export async function setMemberRole(conversationId: string, userId: string, role: "admin" | "member") {
+  const { error } = await supabase
+    .from("conversation_members")
+    .update({ role })
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
+export async function updateConversation(
+  conversationId: string,
+  patch: { name?: string; description?: string | null },
+) {
+  const { error } = await supabase.from("conversations").update(patch).eq("id", conversationId);
+  if (error) throw error;
+}
+
+export type GlobalSearchResult = {
+  people: Profile[];
+  messages: { message: Message; title: string }[];
+};
+
+export function useGlobalSearch(term: string, userId: string | null, summaries: ConversationSummary[]) {
+  const clean = term.trim();
+  return useQuery({
+    queryKey: ["global-search", clean, userId],
+    enabled: !!userId && clean.length >= 2,
+    queryFn: async (): Promise<GlobalSearchResult> => {
+      const [people, messages] = await Promise.all([searchProfiles(clean, userId!), searchMessages(clean)]);
+      const titles = new Map(summaries.map((s) => [s.conversation.id, s.title]));
+      return {
+        people,
+        messages: messages
+          .filter((m) => titles.has(m.conversation_id))
+          .map((message) => ({ message, title: titles.get(message.conversation_id)! })),
+      };
+    },
+  });
+}

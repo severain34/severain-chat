@@ -2,7 +2,9 @@ import { useState } from "react";
 import {
   Check,
   CheckCheck,
+  Copy,
   CornerUpRight,
+
   Download,
   Eye,
   File as FileIcon,
@@ -94,6 +96,7 @@ export function MessageItem({
   onSave,
   onForward,
   onOpenMedia,
+  onJumpTo,
 }: {
   message: Message;
   sender: Profile | undefined;
@@ -113,6 +116,7 @@ export function MessageItem({
   onSave: (message: Message) => void;
   onForward: (message: Message) => void;
   onOpenMedia?: ((message: Message) => void) | undefined;
+  onJumpTo?: ((messageId: string) => void) | undefined;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const deleted = !!message.deleted_at;
@@ -121,6 +125,7 @@ export function MessageItem({
     acc[r.emoji] = (acc[r.emoji] ?? 0) + 1;
     return acc;
   }, {});
+
 
   return (
     <div id={`message-${message.id}`} className={cn("group flex w-full gap-2", mine ? "justify-end" : "justify-start")}>
@@ -151,10 +156,15 @@ export function MessageItem({
           )}
 
           {replyTo && !deleted && (
-            <div className="mb-2 border-l-2 border-current/40 pl-2 text-xs opacity-75">
+            <button
+              type="button"
+              onClick={() => onJumpTo?.(replyTo.id)}
+              className="mb-2 block w-full border-l-2 border-current/40 pl-2 text-left text-xs opacity-75 hover:opacity-100"
+            >
               <span className="line-clamp-2">{replyTo.body || replyTo.attachment_name || "Attachment"}</span>
-            </div>
+            </button>
           )}
+
 
           {deleted ? (
             <span className="italic opacity-60">This message was deleted</span>
@@ -224,6 +234,17 @@ export function MessageItem({
             >
               <CornerUpRight className="h-3.5 w-3.5" />
             </button>
+            {message.body && (
+              <button
+                type="button"
+                aria-label="Copy text"
+                onClick={() => void navigator.clipboard.writeText(message.body ?? "")}
+                className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+            )}
+
             <button
               type="button"
               aria-label={saved ? "Remove from saved" : "Save message"}
