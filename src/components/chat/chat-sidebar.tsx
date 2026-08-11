@@ -32,6 +32,9 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
   const queryClient = useQueryClient();
   const params = useParams({ strict: false }) as { conversationId?: string };
 
+  const { data: search } = useGlobalSearch(term, userId, conversations ?? []);
+  const searching = term.trim().length >= 2;
+
   const filtered = (conversations ?? []).filter((row) =>
     row.title.toLowerCase().includes(term.trim().toLowerCase()),
   );
@@ -39,6 +42,14 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
   const active = filtered.filter((row) => !row.membership.archived);
   const pinnedChats = active.filter((row) => row.membership.pinned);
   const regular = active.filter((row) => !row.membership.pinned);
+
+  async function openDirect(otherId: string) {
+    const id = await findOrCreateDirect(userId, otherId);
+    setTerm("");
+    void navigate({ to: "/chat/$conversationId", params: { conversationId: id } });
+  }
+
+
 
   async function signOut() {
     await queryClient.cancelQueries();
