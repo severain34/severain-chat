@@ -232,6 +232,17 @@ export function MessageItem({
             >
               <CornerUpRight className="h-3.5 w-3.5" />
             </button>
+            {message.body && (
+              <button
+                type="button"
+                aria-label="Copy text"
+                onClick={() => void navigator.clipboard.writeText(message.body ?? "")}
+                className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+            )}
+
             <button
               type="button"
               aria-label={saved ? "Remove from saved" : "Save message"}
