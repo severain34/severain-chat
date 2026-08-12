@@ -143,13 +143,16 @@ export function MessageItem({
         <div
           className={cn(
             "relative rounded-lg px-2.5 py-1.5 text-sm leading-relaxed shadow-sm transition-shadow",
-            "before:absolute before:top-0 before:h-3 before:w-3 before:content-['']",
-            mine
-              ? "rounded-tr-none bg-bubble-out text-bubble-out-foreground before:-right-2 before:[background:linear-gradient(225deg,var(--bubble-out)_50%,transparent_50%)]"
-              : "rounded-tl-none bg-bubble-in text-bubble-in-foreground before:-left-2 before:[background:linear-gradient(135deg,var(--bubble-in)_50%,transparent_50%)]",
+            mine ? "bg-bubble-out text-bubble-out-foreground" : "bg-bubble-in text-bubble-in-foreground",
+            showAuthor && "before:absolute before:top-0 before:h-3 before:w-3 before:content-['']",
+            showAuthor &&
+              (mine
+                ? "rounded-tr-none before:-right-2 before:[background:linear-gradient(225deg,var(--bubble-out)_50%,transparent_50%)]"
+                : "rounded-tl-none before:-left-2 before:[background:linear-gradient(135deg,var(--bubble-in)_50%,transparent_50%)]"),
             highlight && "ring-2 ring-primary",
           )}
         >
+
 
           {message.forwarded_from && !deleted && (
             <div className="mb-1 flex items-center gap-1 text-[11px] italic opacity-70">
