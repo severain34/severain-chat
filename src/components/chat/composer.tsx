@@ -264,72 +264,75 @@ export function Composer({
           }}
         />
 
-        <EmojiPicker onEmoji={(emoji) => setText((prev) => prev + emoji)} onSticker={(s) => void sendSticker(s)} />
-        <button
-          type="button"
-          aria-label="Attach image"
-          onClick={() => imageInputRef.current?.click()}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ImageIcon className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="Attach video"
-          onClick={() => videoInputRef.current?.click()}
-          className="hidden h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-foreground sm:flex"
-        >
-          <Video className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="Attach file"
-          onClick={() => fileInputRef.current?.click()}
-          className="hidden h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-foreground sm:flex"
-        >
-          <Paperclip className="h-4 w-4" />
-        </button>
+        <div className="flex min-w-0 flex-1 items-end gap-1 rounded-3xl bg-surface px-2 py-1 shadow-sm">
+          <EmojiPicker onEmoji={(emoji) => setText((prev) => prev + emoji)} onSticker={(s) => void sendSticker(s)} />
+          <button
+            type="button"
+            aria-label="Attach image"
+            onClick={() => imageInputRef.current?.click()}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ImageIcon className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Attach video"
+            onClick={() => videoInputRef.current?.click()}
+            className="hidden h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground sm:flex"
+          >
+            <Video className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Attach file"
+            onClick={() => fileInputRef.current?.click()}
+            className="hidden h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground sm:flex"
+          >
+            <Paperclip className="h-5 w-5" />
+          </button>
 
-        <textarea
-          value={activeText ?? ""}
-          onChange={(event) => {
-            setText(event.target.value);
-            onTyping?.();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              void submitText();
-            }
-          }}
-          rows={1}
-          placeholder={recording ? "Recording voice note…" : "Write a message"}
-          className="max-h-40 min-h-10 flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-        />
+          <textarea
+            value={activeText ?? ""}
+            onChange={(event) => {
+              setText(event.target.value);
+              onTyping?.();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void submitText();
+              }
+            }}
+            rows={1}
+            placeholder={recording ? "Recording voice note…" : "Type a message"}
+            className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </div>
 
-        <button
-          type="button"
-          aria-label={recording ? "Stop recording" : "Record voice note"}
-          onClick={() => void toggleRecording()}
-          className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
-            recording
-              ? "animate-pulse border-destructive text-destructive"
-              : "border-border text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-        </button>
-
-        <button
-          type="button"
-          aria-label="Send"
-          disabled={busy}
-          onClick={() => void submitText()}
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:opacity-50"
-        >
-          <Send className="h-4 w-4" />
-        </button>
+        {(activeText ?? "").trim() || draft.editing ? (
+          <button
+            type="button"
+            aria-label="Send"
+            disabled={busy}
+            onClick={() => void submitText()}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-opacity disabled:opacity-50"
+          >
+            <Send className="h-5 w-5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={recording ? "Stop recording" : "Record voice note"}
+            onClick={() => void toggleRecording()}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-sm transition-colors ${
+              recording ? "animate-pulse bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"
+            }`}
+          >
+            {recording ? <Square className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+          </button>
+        )}
       </div>
     </div>
   );
 }
+
