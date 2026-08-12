@@ -244,7 +244,7 @@ function ConversationPage() {
         </div>
       )}
 
-      <div ref={listRef} onScroll={onScroll} className="relative flex-1 space-y-3 overflow-y-auto px-3 py-4 md:px-6">
+      <div ref={listRef} onScroll={onScroll} className="chat-wallpaper relative flex-1 space-y-1.5 overflow-y-auto px-3 py-4 md:px-6">
         {messages.map((message, index) => {
           const previous = messages[index - 1];
           const showAuthor = !previous || previous.sender_id !== message.sender_id;
