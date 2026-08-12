@@ -142,13 +142,18 @@ export function MessageItem({
 
         <div
           className={cn(
-            "relative rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm transition-shadow",
-            mine
-              ? "rounded-br-sm bg-bubble-out text-bubble-out-foreground"
-              : "rounded-bl-sm bg-bubble-in text-bubble-in-foreground",
+            "relative rounded-lg px-2.5 py-1.5 text-sm leading-relaxed shadow-sm transition-shadow",
+            mine ? "bg-bubble-out text-bubble-out-foreground" : "bg-bubble-in text-bubble-in-foreground",
+            showAuthor && "before:absolute before:top-0 before:h-3 before:w-3 before:content-['']",
+            showAuthor &&
+              (mine
+                ? "rounded-tr-none before:-right-2 before:[background:linear-gradient(225deg,var(--bubble-out)_50%,transparent_50%)]"
+                : "rounded-tl-none before:-left-2 before:[background:linear-gradient(135deg,var(--bubble-in)_50%,transparent_50%)]"),
             highlight && "ring-2 ring-primary",
           )}
         >
+
+
           {message.forwarded_from && !deleted && (
             <div className="mb-1 flex items-center gap-1 text-[11px] italic opacity-70">
               <CornerUpRight className="h-3 w-3" /> Forwarded
@@ -189,7 +194,7 @@ export function MessageItem({
             )}
             {message.edited_at && !deleted && <span>edited</span>}
             <span>{timeOf(message.created_at)}</span>
-            {mine && !deleted && (read ? <CheckCheck className="h-3 w-3" /> : <Check className="h-3 w-3" />)}
+            {mine && !deleted && (read ? <CheckCheck className="h-3.5 w-3.5 text-sky-400" /> : <Check className="h-3.5 w-3.5" />)}
           </div>
         </div>
 
