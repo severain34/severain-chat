@@ -194,7 +194,7 @@ export function MessageItem({
             )}
             {message.edited_at && !deleted && <span>edited</span>}
             <span>{timeOf(message.created_at)}</span>
-            {mine && !deleted && (read ? <CheckCheck className="h-3 w-3" /> : <Check className="h-3 w-3" />)}
+            {mine && !deleted && (read ? <CheckCheck className="h-3.5 w-3.5 text-sky-400" /> : <Check className="h-3.5 w-3.5" />)}
           </div>
         </div>
 
