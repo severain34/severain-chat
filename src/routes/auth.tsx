@@ -9,6 +9,9 @@ import { normalizePhone } from "@/lib/auth-shared";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
+  validateSearch: (s: Record<string, unknown>) => ({
+    next: typeof s['next'] === "string" ? (s['next'] as string) : "",
+  }),
   head: () => ({
     meta: [
       { title: "Sign in — Pulse Messenger" },
@@ -20,8 +23,15 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+// Only same-origin relative paths are honoured as a post-login destination.
+function safeNext(next: string): string | null {
+  return next.startsWith("/") && !next.startsWith("//") ? next : null;
+}
+
 function AuthPage() {
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
+  const target = safeNext(next);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [identifier, setIdentifier] = useState("");
   const [email, setEmail] = useState("");
@@ -33,14 +43,19 @@ function AuthPage() {
   const [sentConfirmation, setSentConfirmation] = useState(false);
 
   useEffect(() => {
+    const go = () => {
+      if (target) window.location.href = target;
+      else void navigate({ to: "/chat" });
+    };
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: "/chat" });
+      if (data.session) go();
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) void navigate({ to: "/chat" });
+      if (session) go();
     });
     return () => sub.subscription.unsubscribe();
-  }, [navigate]);
+  }, [navigate, target]);
+
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
