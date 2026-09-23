@@ -17,5 +17,8 @@ export default defineMcp({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
   }),
-  tools: [listChats, listMessages, sendMessage, searchMessages, findPeople],
+  // Cast works around exactOptionalPropertyTypes rejecting `outputSchema: undefined`.
+  tools: [listChats, listMessages, sendMessage, searchMessages, findPeople] as unknown as Parameters<
+    typeof defineMcp
+  >[0]["tools"],
 });

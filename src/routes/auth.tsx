@@ -9,9 +9,8 @@ import { normalizePhone } from "@/lib/auth-shared";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>) => ({
-    next: typeof s['next'] === "string" ? (s['next'] as string) : "",
-  }),
+  validateSearch: (s: Record<string, unknown>): { next?: string } =>
+    typeof s['next'] === "string" ? { next: s['next'] as string } : {},
   head: () => ({
     meta: [
       { title: "Sign in — Pulse Messenger" },
@@ -31,7 +30,7 @@ function safeNext(next: string): string | null {
 function AuthPage() {
   const navigate = useNavigate();
   const { next } = Route.useSearch();
-  const target = safeNext(next);
+  const target = safeNext(next ?? "");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [identifier, setIdentifier] = useState("");
   const [email, setEmail] = useState("");
