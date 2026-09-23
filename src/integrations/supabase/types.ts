@@ -35,6 +35,98 @@ export type Database = {
         }
         Relationships: []
       }
+      broadcast_lists: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          recipient_ids: string[]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          recipient_ids?: string[]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          recipient_ids?: string[]
+        }
+        Relationships: []
+      }
+      calls: {
+        Row: {
+          answered_at: string | null
+          callee_id: string
+          caller_id: string
+          conversation_id: string | null
+          created_at: string
+          ended_at: string | null
+          id: string
+          kind: string
+          status: string
+        }
+        Insert: {
+          answered_at?: string | null
+          callee_id: string
+          caller_id: string
+          conversation_id?: string | null
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          kind?: string
+          status?: string
+        }
+        Update: {
+          answered_at?: string | null
+          callee_id?: string
+          caller_id?: string
+          conversation_id?: string | null
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          kind?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calls_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communities: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       contacts: {
         Row: {
           contact_id: string
@@ -103,6 +195,7 @@ export type Database = {
       conversations: {
         Row: {
           avatar_url: string | null
+          community_id: string | null
           created_at: string
           created_by: string
           description: string | null
@@ -114,6 +207,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          community_id?: string | null
           created_at?: string
           created_by: string
           description?: string | null
@@ -125,6 +219,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          community_id?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
@@ -134,7 +229,15 @@ export type Database = {
           name?: string | null
           type?: Database["public"]["Enums"]["conversation_type"]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "conversations_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       follows: {
         Row: {
