@@ -17,8 +17,10 @@ import { NewChatDialog } from "@/components/chat/new-chat-dialog";
 import { ProfileDialog } from "@/components/chat/profile-dialog";
 import { StoriesPanel } from "@/components/chat/stories-panel";
 import { ChannelsPanel, ContactsPanel, SavedPanel } from "@/components/chat/side-panels";
+import { AiPanel, CallsPanel } from "@/components/chat/calls-panel";
+import { Phone, Sparkles } from "lucide-react";
 
-type Tab = "chats" | "contacts" | "stories" | "channels" | "saved";
+type Tab = "chats" | "contacts" | "stories" | "channels" | "saved" | "calls" | "ai";
 
 export function ChatSidebar({ userId, className = "" }: { userId: string; className?: string }) {
   const [tab, setTab] = useState<Tab>("chats");
@@ -148,10 +150,12 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
         {(
           [
             ["chats", MessageCircle],
-            ["contacts", Users],
             ["stories", Plus],
             ["channels", Hash],
+            ["calls", Phone],
+            ["contacts", Users],
             ["saved", Star],
+            ["ai", Sparkles],
           ] as const
         ).map(([value, Icon]) => (
           <button
@@ -260,6 +264,8 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
         {tab === "stories" && <StoriesPanel userId={userId} />}
         {tab === "channels" && <ChannelsPanel userId={userId} />}
         {tab === "saved" && <SavedPanel userId={userId} />}
+        {tab === "calls" && <CallsPanel userId={userId} />}
+        {tab === "ai" && <AiPanel />}
       </div>
 
       {newChat && (

@@ -136,7 +136,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     try {
       const local = await setupPeer(call, "caller");
       const cur = activeRef.current;
-      if (cur) update({ ...cur, local });
+      if (cur) update({ ...(cur as ActiveCall), local });
     } catch {
       toast.error("Allow microphone/camera access to call");
       await supabase.from("calls").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", call.id);

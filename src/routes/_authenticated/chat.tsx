@@ -1,8 +1,11 @@
-import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser, useRealtimeConversation } from "@/lib/chat";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
+import { CallProvider } from "@/lib/calls";
+import { CallOverlay } from "@/components/chat/call-overlay";
+import { notificationsSupported, useMessageNotifications } from "@/lib/notifications";
 
 export const Route = createFileRoute("/_authenticated/chat")({
   component: ChatLayout,
@@ -10,8 +13,21 @@ export const Route = createFileRoute("/_authenticated/chat")({
 
 function ChatLayout() {
   const { userId } = useCurrentUser();
+  const navigate = useNavigate();
   const params = useParams({ strict: false }) as { conversationId?: string };
   useRealtimeConversation(params.conversationId ?? null, userId);
+  useMessageNotifications(userId, params.conversationId ?? null, (id) =>
+    void navigate({ to: "/chat/$conversationId", params: { conversationId: id } }),
+  );
+
+  useEffect(() => {
+    if (notificationsSupported() && Notification.permission === "default") {
+      const ask = () => void Notification.requestPermission();
+      window.addEventListener("click", ask, { once: true });
+      return () => window.removeEventListener("click", ask);
+    }
+    return undefined;
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
@@ -30,14 +46,17 @@ function ChatLayout() {
   const hasConversation = !!params.conversationId;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <ChatSidebar
-        userId={userId}
-        className={`w-full shrink-0 md:flex md:w-[340px] ${hasConversation ? "hidden md:flex" : "flex"}`}
-      />
-      <main className={`min-w-0 flex-1 ${hasConversation ? "flex" : "hidden md:flex"}`}>
-        <Outlet />
-      </main>
-    </div>
+    <CallProvider userId={userId}>
+      <div className="flex h-screen overflow-hidden bg-background">
+        <ChatSidebar
+          userId={userId}
+          className={`w-full shrink-0 md:flex md:w-[340px] ${hasConversation ? "hidden md:flex" : "flex"}`}
+        />
+        <main className={`min-w-0 flex-1 ${hasConversation ? "flex" : "hidden md:flex"}`}>
+          <Outlet />
+        </main>
+      </div>
+      <CallOverlay userId={userId} />
+    </CallProvider>
   );
 }
