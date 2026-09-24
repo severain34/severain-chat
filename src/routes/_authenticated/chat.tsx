@@ -26,6 +26,7 @@ function ChatLayout() {
       window.addEventListener("click", ask, { once: true });
       return () => window.removeEventListener("click", ask);
     }
+    return undefined;
   }, []);
 
   useEffect(() => {
