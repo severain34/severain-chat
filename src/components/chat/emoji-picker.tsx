@@ -24,7 +24,7 @@ export function EmojiPicker({
       </button>
 
       {open && (
-        <div className="absolute bottom-12 left-0 z-40 w-64 rounded-2xl border border-border bg-popover p-2 shadow-lg">
+        <div className="absolute bottom-12 left-0 z-40 w-80 rounded-2xl border border-border bg-popover p-2 shadow-lg">
           <div className="mb-2 flex gap-1">
             {(["emoji", "stickers"] as const).map((value) => (
               <button
@@ -39,7 +39,7 @@ export function EmojiPicker({
               </button>
             ))}
           </div>
-          <div className="grid max-h-48 grid-cols-8 gap-1 overflow-y-auto">
+          <div className="grid max-h-72 grid-cols-9 gap-1 overflow-y-auto">
             {(tab === "emoji" ? EMOJIS : STICKERS).map((item) => (
               <button
                 key={item}

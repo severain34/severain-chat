@@ -24,6 +24,7 @@ import { ForwardDialog } from "@/components/chat/forward-dialog";
 import { Lightbox } from "@/components/chat/lightbox";
 import { GroupPanel } from "@/components/chat/group-panel";
 import { UserAvatar } from "@/components/user-avatar";
+import { CallButtons } from "@/components/chat/call-buttons";
 
 function dayLabel(iso: string) {
   const date = new Date(iso);
@@ -187,14 +188,19 @@ function ConversationPage() {
         </div>
 
         {conversation && (
-          <ChatMenu
-            conversation={conversation}
-            membership={membership}
-            userId={userId}
-            onSearch={() => setSearchOpen((v) => !v)}
-            onInfo={() => setInfoOpen((v) => !v)}
-            onChanged={() => void refetchMeta()}
-          />
+          <div className="flex items-center gap-1">
+            {conversation.type === "direct" && others[0] && userId && (
+              <CallButtons otherId={others[0].id} conversationId={conversationId} />
+            )}
+            <ChatMenu
+              conversation={conversation}
+              membership={membership}
+              userId={userId}
+              onSearch={() => setSearchOpen((v) => !v)}
+              onInfo={() => setInfoOpen((v) => !v)}
+              onChanged={() => void refetchMeta()}
+            />
+          </div>
         )}
       </header>
 
