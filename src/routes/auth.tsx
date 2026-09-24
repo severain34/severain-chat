@@ -83,10 +83,14 @@ function AuthPage() {
         setSentConfirmation(true);
         toast.success("Check your inbox to confirm your account");
       } else {
-        const session = await signInWithIdentifier({
+        const result = await signInWithIdentifier({
           data: { identifier: identifier.trim(), password },
         });
-        const { error } = await supabase.auth.setSession(session);
+        if (!result.ok) throw new Error(result.error);
+        const { error } = await supabase.auth.setSession({
+          access_token: result.access_token,
+          refresh_token: result.refresh_token,
+        });
         if (error) throw error;
       }
     } catch (error) {

@@ -27,7 +27,7 @@ export const signInWithIdentifier = createServerFn({ method: "POST" })
       }
     }
 
-    if (!email) throw new Error("Invalid login credentials");
+    if (!email) return { ok: false as const, error: "Wrong username, email, phone or password." };
 
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
     const client = createClient(process.env["SUPABASE_URL"]!, key, {
@@ -45,9 +45,13 @@ export const signInWithIdentifier = createServerFn({ method: "POST" })
     });
 
     const { data: signIn, error } = await client.auth.signInWithPassword({ email, password: data.password });
-    if (error || !signIn.session) throw new Error(error?.message ?? "Invalid login credentials");
+    if (error || !signIn.session) {
+      const msg = error?.message ?? "";
+      return { ok: false as const, error: /invalid login/i.test(msg) || !msg ? "Wrong username, email, phone or password." : msg };
+    }
 
     return {
+      ok: true as const,
       access_token: signIn.session.access_token,
       refresh_token: signIn.session.refresh_token,
     };
