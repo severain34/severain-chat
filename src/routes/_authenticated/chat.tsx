@@ -50,7 +50,7 @@ function ChatLayout() {
       <div className="flex h-screen overflow-hidden bg-background">
         <ChatSidebar
           userId={userId}
-          className={`w-full shrink-0 md:flex md:w-[340px] ${hasConversation ? "hidden md:flex" : "flex"}`}
+          className={`w-full shrink-0 md:flex md:w-[390px] ${hasConversation ? "hidden md:flex" : "flex"}`}
         />
         <main className={`min-w-0 flex-1 ${hasConversation ? "flex" : "hidden md:flex"}`}>
           <Outlet />

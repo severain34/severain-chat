@@ -16,6 +16,7 @@ import {
   useSaved,
   useTyping,
   type Message,
+  presenceLabel,
 } from "@/lib/chat";
 import { MessageItem } from "@/components/chat/message-item";
 import { Composer } from "@/components/chat/composer";
@@ -25,6 +26,7 @@ import { Lightbox } from "@/components/chat/lightbox";
 import { GroupPanel } from "@/components/chat/group-panel";
 import { UserAvatar } from "@/components/user-avatar";
 import { CallButtons } from "@/components/chat/call-buttons";
+import { useI18n } from "@/lib/i18n";
 
 function dayLabel(iso: string) {
   const date = new Date(iso);
@@ -59,6 +61,7 @@ function ConversationPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
+  const { t } = useI18n();
 
   function onScroll() {
     const el = listRef.current;
@@ -74,6 +77,10 @@ function ConversationPage() {
 
   const mediaMessages = useMemo(
     () => messages.filter((m) => (m.kind === "image" || m.kind === "video") && !m.deleted_at),
+    [messages],
+  );
+  const sharedMessages = useMemo(
+    () => messages.filter((m) => !m.deleted_at && (!!m.attachment_url || /https?:\/\/\S+/i.test(m.body ?? ""))),
     [messages],
   );
   const pinned = useMemo(() => messages.filter((m) => m.pinned_at && !m.deleted_at), [messages]);
@@ -105,6 +112,18 @@ function ConversationPage() {
     );
   }, [userId, meta?.conversation?.type, messages.length]);
 
+  useEffect(() => {
+    const otherId = meta?.conversation?.type === "direct" ? meta.participants.find((person) => person.id !== userId)?.id : null;
+    if (!otherId) return;
+    const channel = supabase.channel(`presence-profile-${otherId}`).on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${otherId}` },
+      () => void refetchMeta(),
+    ).subscribe();
+    const timer = window.setInterval(() => void refetchMeta(), 30_000);
+    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [meta?.conversation?.type, meta?.participants, userId, refetchMeta]);
+
   if (!userId) return null;
 
   const conversation = meta?.conversation;
@@ -117,9 +136,7 @@ function ConversationPage() {
     typers.length > 0
       ? `${typers.join(", ")} typing…`
       : conversation?.type === "direct"
-        ? others[0]?.show_last_seen === false
-          ? "last seen recently"
-          : `@${others[0]?.username ?? ""}`
+        ? presenceLabel(others[0], t("online"), t("lastSeen"))
         : `${meta?.members.length ?? 0} members`;
 
   async function react(message: Message, emoji: string) {
@@ -338,7 +355,7 @@ function ConversationPage() {
           conversation={conversation}
           members={meta?.members ?? []}
           participants={meta?.participants ?? []}
-          media={mediaMessages}
+          shared={sharedMessages}
           userId={userId}
           onClose={() => setInfoOpen(false)}
           onChanged={() => void refetchMeta()}

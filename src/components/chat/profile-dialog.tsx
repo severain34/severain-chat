@@ -5,6 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Profile } from "@/lib/chat";
 import { extensionOf, uploadFile } from "@/lib/media";
 import { UserAvatar } from "@/components/user-avatar";
+import { useFollowStats } from "@/lib/chat";
+import { LanguageSelect } from "@/components/chat/language-select";
+import { useI18n } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
 
 export function ProfileDialog({
   profile,
@@ -19,6 +23,8 @@ export function ProfileDialog({
   const [bio, setBio] = useState(profile.bio ?? "");
   const [avatarPath, setAvatarPath] = useState(profile.avatar_url);
   const [busy, setBusy] = useState(false);
+  const { data: stats } = useFollowStats(profile.id, profile.id);
+  const { t } = useI18n();
 
   useEffect(() => {
     setDisplayName(profile.display_name);
@@ -65,7 +71,7 @@ export function ProfileDialog({
         aria-label="Edit profile"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold">Your profile</h2>
+          <h2 className="font-display text-lg font-semibold">{t("profile")}</h2>
           <button type="button" onClick={onClose} aria-label="Close">
             <X className="h-4 w-4 text-muted-foreground" />
           </button>
@@ -73,8 +79,8 @@ export function ProfileDialog({
 
         <div className="flex items-center gap-4">
           <UserAvatar name={displayName} path={avatarPath} size={64} />
-          <label className="cursor-pointer rounded-xl border border-border px-3 py-2 text-sm">
-            Change photo
+          <label className="cursor-pointer rounded-lg border border-border px-3 py-2 text-sm">
+            {t("photo")}
             <input
               type="file"
               accept="image/*"
@@ -88,8 +94,13 @@ export function ProfileDialog({
           </label>
         </div>
 
+        <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted p-3 text-center text-sm">
+          <span><strong className="block text-base">{stats?.followers ?? 0}</strong><span className="text-muted-foreground">{t("followers")}</span></span>
+          <span><strong className="block text-base">{stats?.following ?? 0}</strong><span className="text-muted-foreground">{t("following")}</span></span>
+        </div>
+
         <div className="space-y-1">
-          <span className="text-xs text-muted-foreground">@{profile.username}</span>
+          <span className="text-xs text-muted-foreground">{t("username")} · @{profile.username}</span>
           <input
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
@@ -104,18 +115,13 @@ export function ProfileDialog({
           onChange={(event) => setBio(event.target.value)}
           maxLength={160}
           rows={3}
-          placeholder="A short bio"
+          placeholder={t("about")}
           className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
         />
 
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void save()}
-          className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-        >
-          Save changes
-        </button>
+        {profile.phone && <div className="rounded-lg border border-border px-3 py-2"><p className="text-xs text-muted-foreground">{t("phone")}</p><p className="text-sm">{profile.phone}</p></div>}
+        <div className="space-y-1"><span className="text-xs text-muted-foreground">{t("language")}</span><LanguageSelect /></div>
+        <Button type="button" disabled={busy} onClick={() => void save()} className="w-full">{t("save")}</Button>
       </div>
     </div>
   );

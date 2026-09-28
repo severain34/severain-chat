@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowLeft, MessageCircle, ShieldBan } from "lucide-react";
+import { ArrowLeft, MessageCircle, Phone, ShieldBan, UserRound } from "lucide-react";
 import {
   findOrCreateDirect,
   toggleBlocked,
@@ -54,6 +54,10 @@ function ProfilePage() {
           <h1 className="mt-3 font-display text-xl font-semibold">{profile.display_name}</h1>
           <p className="text-sm text-muted-foreground">@{profile.username}</p>
           {profile.bio && <p className="mt-2 text-sm">{profile.bio}</p>}
+          <div className="mt-4 space-y-2 border-y border-border py-3 text-left text-sm">
+            <p className="flex items-center gap-2"><UserRound className="h-4 w-4 text-muted-foreground" /> @{profile.username}</p>
+            {profile.phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {profile.phone}</p>}
+          </div>
 
           <div className="mt-4 flex justify-center gap-6 text-sm">
             <span>

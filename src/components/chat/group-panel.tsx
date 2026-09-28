@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Check, Crown, LogOut, Pencil, Search, Trash2, UserPlus, X } from "lucide-react";
+import { Check, Crown, FileText, Link2, LogOut, Pencil, Search, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   addMembers,
@@ -12,9 +12,11 @@ import {
   type Member,
   type Message,
   type Profile,
+  presenceLabel,
 } from "@/lib/chat";
 import { UserAvatar } from "@/components/user-avatar";
 import { useSignedUrl } from "@/lib/use-signed-url";
+import { useI18n } from "@/lib/i18n";
 
 function MediaThumb({ message, onOpen }: { message: Message; onOpen: () => void }) {
   const url = useSignedUrl("chat-media", message.attachment_url);
@@ -35,7 +37,7 @@ export function GroupPanel({
   conversation,
   members,
   participants,
-  media,
+  shared,
   userId,
   onClose,
   onChanged,
@@ -44,14 +46,14 @@ export function GroupPanel({
   conversation: Conversation;
   members: Member[];
   participants: Profile[];
-  media: Message[];
+  shared: Message[];
   userId: string;
   onClose: () => void;
   onChanged: () => void;
   onOpenMedia: (message: Message) => void;
 }) {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"members" | "media">("members");
+  const [tab, setTab] = useState<"members" | "media" | "links" | "docs">("members");
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(conversation.name ?? "");
   const [description, setDescription] = useState(conversation.description ?? "");
@@ -62,6 +64,11 @@ export function GroupPanel({
   const iAmAdmin =
     conversation.created_by === userId || members.some((m) => m.user_id === userId && m.role === "admin");
   const isDirect = conversation.type === "direct";
+  const directProfile = participants.find((profile) => profile.id !== userId);
+  const { t } = useI18n();
+  const media = shared.filter((message) => message.kind === "image" || message.kind === "video");
+  const links = shared.filter((message) => /https?:\/\/\S+/i.test(message.body ?? ""));
+  const docs = shared.filter((message) => !!message.attachment_url && message.kind !== "image" && message.kind !== "video");
 
   async function runSearch(value: string) {
     setTerm(value);
@@ -87,7 +94,7 @@ export function GroupPanel({
     <aside className="flex w-full max-w-sm shrink-0 flex-col border-l border-border bg-surface">
       <header className="flex items-center justify-between border-b border-border px-4 py-3">
         <h2 className="font-display text-sm font-semibold">
-          {isDirect ? "Contact info" : conversation.type === "channel" ? "Channel info" : "Group info"}
+           {isDirect ? t("contactInfo") : conversation.type === "channel" ? "Channel info" : "Group info"}
         </h2>
         <button type="button" onClick={onClose} aria-label="Close info panel">
           <X className="h-4 w-4 text-muted-foreground" />
@@ -97,8 +104,8 @@ export function GroupPanel({
       <div className="border-b border-border px-4 py-4 text-center">
         <div className="mx-auto w-fit">
           <UserAvatar
-            name={isDirect ? (participants.find((p) => p.id !== userId)?.display_name ?? "Chat") : (conversation.name ?? "Chat")}
-            path={conversation.avatar_url}
+            name={isDirect ? (directProfile?.display_name ?? "Chat") : (conversation.name ?? "Chat")}
+            path={isDirect ? directProfile?.avatar_url : conversation.avatar_url}
             size={72}
           />
         </div>
@@ -142,13 +149,13 @@ export function GroupPanel({
         ) : (
           <>
             <p className="mt-3 font-display text-base font-semibold">
-              {isDirect ? participants.find((p) => p.id !== userId)?.display_name : conversation.name}
+               {isDirect ? directProfile?.display_name : conversation.name}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {conversation.description || (isDirect ? "Direct chat" : "No description")}
+               {isDirect ? presenceLabel(directProfile, t("online"), t("lastSeen")) : conversation.description || "No description"}
             </p>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              {members.length} members · {media.length} media
+               {isDirect ? `@${directProfile?.username ?? ""}` : `${members.length} ${t("members").toLowerCase()}`} · {media.length} {t("media").toLowerCase()}
             </p>
             {iAmAdmin && !isDirect && (
               <button
@@ -163,8 +170,14 @@ export function GroupPanel({
         )}
       </div>
 
+        {isDirect && <div className="space-y-3 border-b border-border px-4 py-4 text-sm">
+          {directProfile?.bio && <div><p className="text-xs text-muted-foreground">{t("about")}</p><p>{directProfile.bio}</p></div>}
+          <div><p className="text-xs text-muted-foreground">{t("username")}</p><p>@{directProfile?.username}</p></div>
+          {directProfile?.phone && <div><p className="text-xs text-muted-foreground">{t("phone")}</p><p>{directProfile.phone}</p></div>}
+        </div>}
+
       <nav className="flex gap-1 border-b border-border px-3 py-2">
-        {(["members", "media"] as const).map((value) => (
+        {([...(isDirect ? [] : ["members"]), "media", "links", "docs"] as ("members" | "media" | "links" | "docs")[]).map((value) => (
           <button
             key={value}
             type="button"
@@ -173,7 +186,7 @@ export function GroupPanel({
               tab === value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {value}
+             {t(value)}
           </button>
         ))}
       </nav>
@@ -289,6 +302,17 @@ export function GroupPanel({
             )}
           </div>
         )}
+        {tab === "links" && <div className="space-y-2">
+          {links.map((message) => {
+            const url = message.body?.match(/https?:\/\/\S+/i)?.[0];
+            return url ? <a key={message.id} href={url} target="_blank" rel="noreferrer" className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm text-primary hover:bg-accent"><Link2 className="mt-0.5 h-4 w-4 shrink-0" /><span className="break-all">{url}</span></a> : null;
+          })}
+          {links.length === 0 && <p className="py-8 text-center text-xs text-muted-foreground">No links shared yet.</p>}
+        </div>}
+        {tab === "docs" && <div className="space-y-2">
+          {docs.map((message) => <div key={message.id} className="flex items-center gap-3 rounded-lg border border-border p-3"><FileText className="h-5 w-5 text-primary" /><div className="min-w-0"><p className="truncate text-sm">{message.attachment_name ?? "Document"}</p><p className="text-xs text-muted-foreground">{new Date(message.created_at).toLocaleDateString()}</p></div></div>)}
+          {docs.length === 0 && <p className="py-8 text-center text-xs text-muted-foreground">No documents shared yet.</p>}
+        </div>}
       </div>
 
       {!isDirect && (

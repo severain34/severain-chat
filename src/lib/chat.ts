@@ -10,6 +10,14 @@ export type Member = Tables<"conversation_members">;
 export type Reaction = Tables<"message_reactions">;
 export type Story = Tables<"stories">;
 
+export function presenceLabel(profile: Profile | null | undefined, onlineText = "online", lastSeenText = "last seen") {
+  if (!profile || profile.show_last_seen === false) return `${lastSeenText} recently`;
+  const seen = new Date(profile.last_seen);
+  if (Date.now() - seen.getTime() < 120_000) return onlineText;
+  const today = seen.toDateString() === new Date().toDateString();
+  return `${lastSeenText} ${today ? seen.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : seen.toLocaleDateString([], { day: "numeric", month: "short" })}`;
+}
+
 export type ConversationSummary = {
   conversation: Conversation;
   membership: Member;
