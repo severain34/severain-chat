@@ -16,6 +16,7 @@ import {
   useSaved,
   useTyping,
   type Message,
+  presenceLabel,
 } from "@/lib/chat";
 import { MessageItem } from "@/components/chat/message-item";
 import { Composer } from "@/components/chat/composer";
@@ -25,6 +26,7 @@ import { Lightbox } from "@/components/chat/lightbox";
 import { GroupPanel } from "@/components/chat/group-panel";
 import { UserAvatar } from "@/components/user-avatar";
 import { CallButtons } from "@/components/chat/call-buttons";
+import { useI18n } from "@/lib/i18n";
 
 function dayLabel(iso: string) {
   const date = new Date(iso);
@@ -59,6 +61,7 @@ function ConversationPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
+  const { t } = useI18n();
 
   function onScroll() {
     const el = listRef.current;
@@ -117,9 +120,7 @@ function ConversationPage() {
     typers.length > 0
       ? `${typers.join(", ")} typing…`
       : conversation?.type === "direct"
-        ? others[0]?.show_last_seen === false
-          ? "last seen recently"
-          : `@${others[0]?.username ?? ""}`
+        ? presenceLabel(others[0], t("online"), t("lastSeen"))
         : `${meta?.members.length ?? 0} members`;
 
   async function react(message: Message, emoji: string) {

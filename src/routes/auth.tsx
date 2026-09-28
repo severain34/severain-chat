@@ -6,6 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { signInWithIdentifier, checkIdentifierAvailable } from "@/lib/auth.functions";
 import { normalizePhone } from "@/lib/auth-shared";
+import { PhoneInput } from "@/components/auth/phone-input";
+import { LanguageSelect } from "@/components/chat/language-select";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -35,11 +38,15 @@ function AuthPage() {
   const [identifier, setIdentifier] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneCode, setPhoneCode] = useState("+250:RW");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
   const [sentConfirmation, setSentConfirmation] = useState(false);
+  const { t } = useI18n();
+  const dialCode = phoneCode.split(":")[0] ?? "+250";
+  const fullPhone = phone.trim() ? `${dialCode}${phone.replace(/\D/g, "")}` : "";
 
   useEffect(() => {
     const go = () => {
@@ -62,7 +69,7 @@ function AuthPage() {
     try {
       if (mode === "signup") {
         const taken = await checkIdentifierAvailable({
-          data: { username: username.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}) },
+          data: { username: username.trim(), ...(fullPhone ? { phone: fullPhone } : {}) },
         });
         if (!taken.username) throw new Error("That username is already taken");
         if (!taken.phone) throw new Error("That phone number is already in use");
@@ -75,7 +82,7 @@ function AuthPage() {
             data: {
               username: username.trim().toLowerCase(),
               display_name: displayName.trim() || username.trim(),
-              phone: phone.trim() ? normalizePhone(phone) : null,
+              phone: fullPhone ? normalizePhone(fullPhone) : null,
             },
           },
         });
@@ -110,7 +117,8 @@ function AuthPage() {
 
 
   return (
-    <main className="grid min-h-screen bg-background lg:grid-cols-2">
+    <main className="relative grid min-h-screen bg-background lg:grid-cols-2">
+      <div className="absolute right-4 top-4 z-10"><LanguageSelect /></div>
       <section className="relative hidden overflow-hidden border-r border-border bg-surface p-12 lg:flex lg:flex-col lg:justify-between">
         <div className="brand-gradient absolute -top-32 -left-24 h-96 w-96 rounded-full opacity-20 blur-3xl" />
         <div className="relative flex items-center gap-2 font-display text-xl font-semibold">
@@ -133,12 +141,12 @@ function AuthPage() {
         <div className="w-full max-w-sm space-y-6">
           <div className="space-y-1">
             <h2 className="font-display text-2xl font-semibold">
-              {mode === "signin" ? "Welcome back" : "Create your account"}
+              {mode === "signin" ? t("welcome") : t("create")}
             </h2>
             <p className="text-sm text-muted-foreground">
               {mode === "signin"
-                ? "Use your username, email or phone number."
-                : "Pick a username your contacts can find."}
+                ? t("signInHint")
+                : t("signUpHint")}
             </p>
           </div>
 
@@ -176,14 +184,7 @@ function AuthPage() {
                     placeholder="you@example.com"
                     className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
                   />
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    maxLength={20}
-                    placeholder="Phone number (optional)"
-                    className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-primary"
-                  />
+                  <PhoneInput code={phoneCode} onCode={setPhoneCode} number={phone} onNumber={setPhone} placeholder={t("phoneOptional")} />
                 </>
               ) : (
                 <input
@@ -211,7 +212,7 @@ function AuthPage() {
                 disabled={busy}
                 className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
               >
-                {mode === "signin" ? "Sign in" : "Create account"}
+                {mode === "signin" ? t("signIn") : t("createAccount")}
               </button>
             </form>
           )}
@@ -225,7 +226,7 @@ function AuthPage() {
             onClick={() => void handleGoogle()}
             className="w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
           >
-            Continue with Google
+            {t("google")}
           </button>
 
           <p className="text-center text-sm text-muted-foreground">
