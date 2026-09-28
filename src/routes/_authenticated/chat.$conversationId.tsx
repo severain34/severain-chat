@@ -79,6 +79,10 @@ function ConversationPage() {
     () => messages.filter((m) => (m.kind === "image" || m.kind === "video") && !m.deleted_at),
     [messages],
   );
+  const sharedMessages = useMemo(
+    () => messages.filter((m) => !m.deleted_at && (!!m.attachment_url || /https?:\/\/\S+/i.test(m.body ?? ""))),
+    [messages],
+  );
   const pinned = useMemo(() => messages.filter((m) => m.pinned_at && !m.deleted_at), [messages]);
   const matches = useMemo(() => {
     const clean = term.trim().toLowerCase();
@@ -107,6 +111,18 @@ function ConversationPage() {
       userId,
     );
   }, [userId, meta?.conversation?.type, messages.length]);
+
+  useEffect(() => {
+    const otherId = meta?.conversation?.type === "direct" ? meta.participants.find((person) => person.id !== userId)?.id : null;
+    if (!otherId) return;
+    const channel = supabase.channel(`presence-profile-${otherId}`).on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${otherId}` },
+      () => void refetchMeta(),
+    ).subscribe();
+    const timer = window.setInterval(() => void refetchMeta(), 30_000);
+    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [meta?.conversation?.type, meta?.participants, userId, refetchMeta]);
 
   if (!userId) return null;
 
@@ -339,7 +355,7 @@ function ConversationPage() {
           conversation={conversation}
           members={meta?.members ?? []}
           participants={meta?.participants ?? []}
-          media={mediaMessages}
+          shared={sharedMessages}
           userId={userId}
           onClose={() => setInfoOpen(false)}
           onChanged={() => void refetchMeta()}
