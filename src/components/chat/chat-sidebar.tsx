@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Archive, BellOff, Hash, LogOut, MessageCircle, Pin, Plus, Search, Star, Users } from "lucide-react";
+import { Archive, BellOff, Clapperboard, Hash, LogOut, MessageCircle, Pin, Plus, Search, Star, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -19,8 +19,16 @@ import { StoriesPanel } from "@/components/chat/stories-panel";
 import { ChannelsPanel, ContactsPanel, SavedPanel } from "@/components/chat/side-panels";
 import { AiPanel, CallsPanel } from "@/components/chat/calls-panel";
 import { Phone, Sparkles } from "lucide-react";
+import { ReelsPanel } from "@/components/chat/reels-panel";
+import { Button } from "@/components/ui/button";
+import { LanguageSelect } from "@/components/chat/language-select";
+import { useI18n } from "@/lib/i18n";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
-type Tab = "chats" | "contacts" | "stories" | "channels" | "saved" | "calls" | "ai";
+type Tab = "chats" | "reels" | "contacts" | "stories" | "channels" | "saved" | "calls" | "ai";
 
 export function ChatSidebar({ userId, className = "" }: { userId: string; className?: string }) {
   const [tab, setTab] = useState<Tab>("chats");
@@ -33,6 +41,7 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const params = useParams({ strict: false }) as { conversationId?: string };
+  const { t } = useI18n();
 
   const { data: search } = useGlobalSearch(term, userId, conversations ?? []);
   const searching = term.trim().length >= 2;
@@ -108,8 +117,32 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
   }
 
   return (
-    <aside className={`flex h-full flex-col border-r border-border bg-surface ${className}`}>
-      <header className="flex items-center gap-2 px-4 py-3">
+    <aside className={`flex h-full border-r border-border bg-surface ${className}`}>
+      <nav className="flex w-[72px] shrink-0 flex-col items-center border-r border-border bg-rail px-2 py-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+          {(
+            [
+              ["chats", MessageCircle, t("chats")],
+              ["reels", Clapperboard, t("reels")],
+              ["stories", Plus, t("stories")],
+              ["channels", Hash, t("channels")],
+              ["calls", Phone, t("calls")],
+              ["contacts", Users, t("contacts")],
+              ["saved", Star, t("saved")],
+              ["ai", Sparkles, t("ai")],
+            ] as const
+          ).map(([value, Icon, label]) => (
+            <button key={value} type="button" onClick={() => setTab(value)} title={label}
+              className={`flex w-14 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] font-medium transition-colors ${tab === value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>
+              <Icon className="h-5 w-5" /><span className="max-w-full truncate">{label}</span>
+            </button>
+          ))}
+        </div>
+        <LanguageSelect compact />
+      </nav>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+      <header className="flex items-center gap-2 px-3 py-3">
         <button
           type="button"
           onClick={() => setProfileOpen(true)}
@@ -124,14 +157,13 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
           </span>
         </button>
         <ThemeToggle />
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          aria-label="Sign out"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:text-destructive"
-        >
-          <LogOut className="h-4 w-4" />
-        </button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild><Button variant="ghost" size="icon" aria-label={t("logout")} title={t("logout")}><LogOut /></Button></AlertDialogTrigger>
+          <AlertDialogContent className="max-w-sm rounded-lg">
+            <AlertDialogHeader><AlertDialogTitle>{t("logoutTitle")}</AlertDialogTitle><AlertDialogDescription>{t("logoutBody")}</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>{t("cancel")}</AlertDialogCancel><AlertDialogAction onClick={() => void signOut()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{t("logout")}</AlertDialogAction></AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </header>
 
       <div className="px-3 pb-2">
@@ -140,38 +172,11 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
           <input
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            placeholder="Search conversations"
+            placeholder={t("search")}
             className="w-full bg-transparent text-sm outline-none"
           />
         </div>
       </div>
-
-      <nav className="flex gap-1 px-3 pb-2">
-        {(
-          [
-            ["chats", MessageCircle],
-            ["stories", Plus],
-            ["channels", Hash],
-            ["calls", Phone],
-            ["contacts", Users],
-            ["saved", Star],
-            ["ai", Sparkles],
-          ] as const
-        ).map(([value, Icon]) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setTab(value)}
-            aria-label={value}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium capitalize transition-colors ${
-              tab === value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline">{value}</span>
-          </button>
-        ))}
-      </nav>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === "chats" && (
@@ -181,7 +186,7 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
               onClick={() => setNewChat(true)}
               className="flex w-full items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
-              <Plus className="h-4 w-4" /> New conversation
+              <Plus className="h-4 w-4" /> {t("newChat")}
             </button>
 
             {pinnedChats.length > 0 && (
@@ -261,6 +266,7 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
         )}
 
         {tab === "contacts" && <ContactsPanel userId={userId} />}
+        {tab === "reels" && <ReelsPanel userId={userId} />}
         {tab === "stories" && <StoriesPanel userId={userId} />}
         {tab === "channels" && <ChannelsPanel userId={userId} />}
         {tab === "saved" && <SavedPanel userId={userId} />}
@@ -282,6 +288,7 @@ export function ChatSidebar({ userId, className = "" }: { userId: string; classN
       {profileOpen && profile && (
         <ProfileDialog profile={profile} onClose={() => setProfileOpen(false)} onSaved={() => void refetchProfile()} />
       )}
+      </div>
     </aside>
   );
 }
