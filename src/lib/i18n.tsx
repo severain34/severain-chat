@@ -1,0 +1,70 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
+export type Language = "en" | "fr" | "rw";
+
+const dictionaries = {
+  en: {
+    chats: "Chats", reels: "Reels", stories: "Updates", channels: "Channels", calls: "Calls",
+    contacts: "Contacts", saved: "Saved", ai: "AI", search: "Search conversations", newChat: "New conversation",
+    profile: "Profile", language: "Language", logout: "Log out", logoutTitle: "Log out of Pulse?",
+    logoutBody: "You can sign back in anytime. Your messages will remain safely stored.", cancel: "Cancel",
+    followers: "Followers", following: "Following", about: "About", phone: "Phone number", username: "Username",
+    save: "Save changes", photo: "Change photo", welcome: "Welcome back", create: "Create your account",
+    signInHint: "Use your username, email or phone number.", signUpHint: "Pick a username your contacts can find.",
+    signIn: "Sign in", createAccount: "Create account", google: "Continue with Google", phoneOptional: "Phone number (optional)",
+    shareReel: "Share a reel", caption: "Write a caption…", publish: "Publish", comments: "Comments",
+    noReels: "No reels yet. Share the first photo or video.", online: "online", lastSeen: "last seen",
+    media: "Media", links: "Links", docs: "Docs", members: "Members", contactInfo: "Contact info",
+  },
+  fr: {
+    chats: "Discussions", reels: "Reels", stories: "Actus", channels: "Chaînes", calls: "Appels",
+    contacts: "Contacts", saved: "Enregistrés", ai: "IA", search: "Rechercher", newChat: "Nouvelle discussion",
+    profile: "Profil", language: "Langue", logout: "Déconnexion", logoutTitle: "Se déconnecter de Pulse ?",
+    logoutBody: "Vous pourrez vous reconnecter à tout moment. Vos messages resteront enregistrés.", cancel: "Annuler",
+    followers: "Abonnés", following: "Abonnements", about: "À propos", phone: "Numéro de téléphone", username: "Nom d’utilisateur",
+    save: "Enregistrer", photo: "Changer la photo", welcome: "Bon retour", create: "Créer votre compte",
+    signInHint: "Utilisez votre nom d’utilisateur, e-mail ou téléphone.", signUpHint: "Choisissez un nom d’utilisateur facile à trouver.",
+    signIn: "Se connecter", createAccount: "Créer le compte", google: "Continuer avec Google", phoneOptional: "Téléphone (facultatif)",
+    shareReel: "Partager un reel", caption: "Écrire une légende…", publish: "Publier", comments: "Commentaires",
+    noReels: "Aucun reel. Partagez la première photo ou vidéo.", online: "en ligne", lastSeen: "vu",
+    media: "Médias", links: "Liens", docs: "Documents", members: "Membres", contactInfo: "Infos du contact",
+  },
+  rw: {
+    chats: "Ubutumwa", reels: "Reels", stories: "Amakuru", channels: "Imiyoboro", calls: "Ihamagara",
+    contacts: "Abo uzi", saved: "Byabitswe", ai: "AI", search: "Shakisha ibiganiro", newChat: "Ikiganiro gishya",
+    profile: "Umwirondoro", language: "Ururimi", logout: "Sohoka", logoutTitle: "Gusohoka muri Pulse?",
+    logoutBody: "Ushobora kongera kwinjira igihe icyo ari cyo cyose. Ubutumwa bwawe burabikwa neza.", cancel: "Hagarika",
+    followers: "Abagukurikira", following: "Abo ukurikira", about: "Ibyerekeye", phone: "Nimero ya telefoni", username: "Izina ukoresha",
+    save: "Bika impinduka", photo: "Hindura ifoto", welcome: "Murakaza neza", create: "Fungura konti",
+    signInHint: "Koresha izina, imeyili cyangwa telefoni.", signUpHint: "Hitamo izina abandi bazagushakiraho.",
+    signIn: "Injira", createAccount: "Fungura konti", google: "Komeza na Google", phoneOptional: "Telefoni (si ngombwa)",
+    shareReel: "Sangiza reel", caption: "Andika ibisobanuro…", publish: "Ohereza", comments: "Ibitekerezo",
+    noReels: "Nta reels zirimo. Sangiza ifoto cyangwa videwo ya mbere.", online: "ari kuri murandasi", lastSeen: "aheruka kuboneka",
+    media: "Amafoto", links: "Imiyoboro", docs: "Inyandiko", members: "Abanyamuryango", contactInfo: "Amakuru y’uwo muvugana",
+  },
+} as const;
+
+type TranslationKey = keyof typeof dictionaries.en;
+type I18nValue = { language: Language; setLanguage: (language: Language) => void; t: (key: TranslationKey) => string };
+const I18nContext = createContext<I18nValue | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguageState] = useState<Language>("en");
+  useEffect(() => {
+    const stored = window.localStorage.getItem("pulse-language");
+    if (stored === "en" || stored === "fr" || stored === "rw") setLanguageState(stored);
+  }, []);
+  function setLanguage(next: Language) {
+    setLanguageState(next);
+    window.localStorage.setItem("pulse-language", next);
+    document.documentElement.lang = next;
+  }
+  const value = useMemo(() => ({ language, setLanguage, t: (key: TranslationKey) => dictionaries[language][key] }), [language]);
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n() {
+  const value = useContext(I18nContext);
+  if (!value) throw new Error("useI18n must be used within I18nProvider");
+  return value;
+}
