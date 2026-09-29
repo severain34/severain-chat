@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Message } from "@/lib/chat";
 
 function ding() {
+  if (window.localStorage.getItem("senganeza-notification-sound") === "off") return;
   try {
     const ctx = new AudioContext();
     const o = ctx.createOscillator();
