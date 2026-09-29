@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
-type Theme = "dark" | "light";
+export type Theme = "dark" | "light";
 
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({
+const ThemeContext = createContext<{ theme: Theme; toggle: () => void; setTheme: (theme: Theme) => void }>({
   theme: "dark",
   toggle: () => {},
+  setTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -30,7 +31,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>;
+  const chooseTheme = useCallback((next: Theme) => {
+    window.localStorage.setItem("pulse-theme", next);
+    setTheme(next);
+  }, []);
+
+  return <ThemeContext.Provider value={{ theme, toggle, setTheme: chooseTheme }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
