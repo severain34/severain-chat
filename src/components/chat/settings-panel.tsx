@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, BellRing, Block, Eye, Languages, LogOut, Moon, Palette, Pencil, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Ban, Bell, BellRing, Eye, Languages, LogOut, Moon, Palette, Pencil, ShieldCheck, Sun, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Profile } from "@/lib/chat";
@@ -61,7 +61,8 @@ export function SettingsPanel({ profile, onProfileSaved, onSignOut }: {
 
   async function updatePrivacy(field: "show_last_seen" | "show_read_receipts", value: boolean) {
     setSaving(true);
-    const { error } = await supabase.from("profiles").update({ [field]: value }).eq("id", profile.id);
+    const patch = field === "show_last_seen" ? { show_last_seen: value } : { show_read_receipts: value };
+    const { error } = await supabase.from("profiles").update(patch).eq("id", profile.id);
     setSaving(false);
     if (error) {
       toast.error(error.message);
@@ -132,7 +133,7 @@ export function SettingsPanel({ profile, onProfileSaved, onSignOut }: {
         </section>
 
         <section>
-          <div className="mb-2 flex items-center gap-2 px-1"><Block className="h-4 w-4 text-primary" /><h2 className="text-xs font-semibold uppercase text-muted-foreground">{t("blockedContacts")}</h2></div>
+          <div className="mb-2 flex items-center gap-2 px-1"><Ban className="h-4 w-4 text-primary" /><h2 className="text-xs font-semibold uppercase text-muted-foreground">{t("blockedContacts")}</h2></div>
           <div className="overflow-hidden rounded-lg border border-border bg-surface">
             {(blocked ?? []).length === 0 ? <p className="px-4 py-5 text-center text-sm text-muted-foreground">{t("noBlockedContacts")}</p> : (blocked ?? []).map(({ row, profile: blockedProfile }) => (
               <div key={row.id} className="flex items-center gap-3 border-b border-border p-3 last:border-0">
