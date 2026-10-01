@@ -1,6 +1,7 @@
 import { PhoneIncoming, PhoneMissed, PhoneOutgoing, Phone, Video } from "lucide-react";
 import { useCallHistory, useCalls } from "@/lib/calls";
 import { UserAvatar } from "@/components/user-avatar";
+import { BrandLogo } from "@/components/brand-logo";
 
 export function CallsPanel({ userId }: { userId: string }) {
   const { data } = useCallHistory(userId);
@@ -40,11 +41,17 @@ export function CallsPanel({ userId }: { userId: string }) {
 
 export function AiPanel() {
   return (
-    <iframe
-      src="https://severain-ai.vercel.app"
-      title="Severain AI"
-      className="h-full min-h-[500px] w-full border-0"
-      allow="clipboard-write; microphone"
-    />
+    <section className="flex h-full min-h-0 flex-col bg-background">
+      <header className="flex items-center gap-3 border-b border-border px-5 py-3">
+        <BrandLogo compact />
+        <div><h1 className="font-display text-lg font-semibold">AI Ask</h1><p className="text-xs text-muted-foreground">Ask a question or continue a conversation</p></div>
+      </header>
+      <iframe
+        src="https://severain-ai.vercel.app"
+        title="AI Ask"
+        className="min-h-0 flex-1 w-full border-0"
+        allow="clipboard-write; microphone"
+      />
+    </section>
   );
 }

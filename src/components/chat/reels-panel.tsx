@@ -8,6 +8,7 @@ import { useSignedUrl } from "@/lib/use-signed-url";
 import { addReelComment, toggleReelLike, useReels, type ReelFeedItem } from "@/lib/reels";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
+import { Link } from "@tanstack/react-router";
 
 function ReelMedia({ item }: { item: ReelFeedItem }) {
   const url = useSignedUrl("chat-media", item.reel.media_path);
@@ -25,8 +26,10 @@ function ReelCard({ item, userId, refresh }: { item: ReelFeedItem; userId: strin
   return (
     <article className="overflow-hidden border-b border-border bg-surface sm:rounded-lg sm:border">
       <header className="flex items-center gap-3 p-3">
-        <UserAvatar name={item.author?.display_name ?? "User"} path={item.author?.avatar_url} size={38} />
-        <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.author?.display_name ?? "User"}</p><p className="text-xs text-muted-foreground">@{item.author?.username ?? "user"} · {new Date(item.reel.created_at).toLocaleDateString()}</p></div>
+        <Link to="/u/$username" params={{ username: item.author?.username ?? "user" }} className="flex min-w-0 items-center gap-3">
+          <UserAvatar name={item.author?.display_name ?? "User"} path={item.author?.avatar_url} size={38} />
+          <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.author?.display_name ?? "User"}</p><p className="text-xs text-muted-foreground">@{item.author?.username ?? "user"} · {new Date(item.reel.created_at).toLocaleDateString()}</p></div>
+        </Link>
       </header>
       <ReelMedia item={item} />
       <div className="p-3">
@@ -66,7 +69,8 @@ export function ReelsPanel({ userId }: { userId: string }) {
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not publish reel"); }
     finally { setBusy(false); }
   }
-  return <div className="mx-auto w-full max-w-xl space-y-3 p-3">
+  return <div className="mx-auto w-full max-w-2xl space-y-4 px-3 py-5 sm:px-6">
+    <div><p className="text-xs font-semibold uppercase text-primary">Social</p><h1 className="font-display text-2xl font-semibold">{t("reels")}</h1></div>
     <section className="border-b border-border bg-surface p-3 sm:rounded-lg sm:border">
       <div className="flex items-center gap-2"><ImagePlus className="h-5 w-5 text-primary" /><h2 className="font-display font-semibold">{t("shareReel")}</h2></div>
       <div className="mt-3 flex gap-2">
