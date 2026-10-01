@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep Reels, Calls, AI Ask, and Settings as central views selected from the persistent chat navigation so social tools have full working space.
