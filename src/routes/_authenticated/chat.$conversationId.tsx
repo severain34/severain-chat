@@ -39,6 +39,14 @@ function dayLabel(iso: string) {
 
 
 export const Route = createFileRoute("/_authenticated/chat/$conversationId")({
+  head: () => ({ meta: [
+    { title: "Conversation — Senganeza Severain34+" },
+    { name: "description", content: "A private Senganeza Severain34+ conversation." },
+    { property: "og:title", content: "Conversation — Senganeza Severain34+" },
+    { property: "og:description", content: "A private messaging conversation." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ConversationPage,
 });
 

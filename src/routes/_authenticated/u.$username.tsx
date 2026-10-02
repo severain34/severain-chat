@@ -16,10 +16,10 @@ export const Route = createFileRoute("/_authenticated/u/$username")({
   component: ProfilePage,
   head: () => ({
     meta: [
-      { title: "Profile · Pulse Messenger" },
-      { name: "description", content: "View a Pulse member profile, follow them or start a chat." },
-      { property: "og:title", content: "Profile · Pulse Messenger" },
-      { property: "og:description", content: "View a Pulse member profile, follow them or start a chat." },
+      { title: "Profile — Senganeza Severain34+" },
+      { name: "description", content: "View a Senganeza Severain34+ member profile, follow them or start a chat." },
+      { property: "og:title", content: "Profile — Senganeza Severain34+" },
+      { property: "og:description", content: "View a member profile, follow them or start a chat." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary" },
     ],

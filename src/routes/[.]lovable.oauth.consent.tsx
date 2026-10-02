@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { BrandLogo } from "@/components/brand-logo";
 
 type OAuthDetails = {
   client?: { name?: string | null } | null;
@@ -21,6 +21,14 @@ function oauthApi(): OAuthApi {
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
+  head: () => ({ meta: [
+    { title: "Connect an app — Senganeza Severain34+" },
+    { name: "description", content: "Review and approve an app connection to your Senganeza Severain34+ account." },
+    { property: "og:title", content: "Connect an app — Senganeza Severain34+" },
+    { property: "og:description", content: "Review an account connection request." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s['authorization_id'] === "string" ? (s['authorization_id'] as string) : "",
   }),
@@ -77,9 +85,7 @@ function Consent() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-6">
       <div className="surface-panel w-full max-w-md rounded-2xl p-8">
-        <div className="mb-5 flex items-center gap-2 font-display text-lg font-semibold">
-          <MessageCircle className="h-5 w-5 text-primary" /> Pulse
-        </div>
+        <BrandLogo compact className="mb-5" />
         <h1 className="text-xl font-semibold">Connect {clientName} to your account</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {clientName} will be able to read your chats and send messages as you. You can disconnect it at any time.

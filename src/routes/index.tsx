@@ -2,22 +2,25 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { MessageCircle, Mic, Radio, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { BrandLogo } from "@/components/brand-logo";
 
 export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Pulse — Real-time messaging for teams and friends" },
+      { title: "Senganeza Severain34+ — Messaging, calls and Reels" },
       {
         name: "description",
         content:
-          "Pulse is a real-time messenger with direct chats, groups, channels, voice notes, media sharing and 24-hour stories.",
+          "Senganeza Severain34+ brings private chats, groups, calls, Reels and stories together.",
       },
-      { property: "og:title", content: "Pulse — Real-time messaging for teams and friends" },
+      { property: "og:title", content: "Senganeza Severain34+ — Messaging, calls and Reels" },
       {
         property: "og:description",
-        content: "Pulse is a real-time messenger with direct chats, groups, channels, voice notes, media sharing and 24-hour stories.",
+        content: "Senganeza Severain34+ brings private chats, groups, calls, Reels and stories together.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Landing,
@@ -42,9 +45,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
-        <span className="flex items-center gap-2 font-display text-lg font-semibold">
-          <MessageCircle className="h-5 w-5 text-primary" /> Pulse
-        </span>
+        <BrandLogo compact />
         <Link
           to="/auth"
           className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
@@ -60,7 +61,7 @@ function Landing() {
             Messaging that feels immediate, private and calm.
           </h1>
           <p className="relative mt-5 max-w-xl text-lg text-muted-foreground">
-            Pulse brings direct messages, groups, channels, voice notes and stories together — in real time, with a
+            Senganeza Severain34+ brings direct messages, groups, channels, voice notes and stories together — in real time, with a
             dark-first interface built for long conversations.
           </p>
           <Link

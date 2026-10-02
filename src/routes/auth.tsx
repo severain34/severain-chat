@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { signInWithIdentifier, checkIdentifierAvailable } from "@/lib/auth.functions";
@@ -9,6 +8,7 @@ import { normalizePhone } from "@/lib/auth-shared";
 import { PhoneInput } from "@/components/auth/phone-input";
 import { LanguageSelect } from "@/components/chat/language-select";
 import { useI18n } from "@/lib/i18n";
+import { BrandLogo } from "@/components/brand-logo";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -16,10 +16,12 @@ export const Route = createFileRoute("/auth")({
     typeof s['next'] === "string" ? { next: s['next'] as string } : {},
   head: () => ({
     meta: [
-      { title: "Sign in — Pulse Messenger" },
-      { name: "description", content: "Sign in to Pulse with your username, email or phone number." },
-      { property: "og:title", content: "Sign in — Pulse Messenger" },
-      { property: "og:description", content: "Sign in to Pulse with your username, email or phone number." },
+      { title: "Sign in — Senganeza Severain34+" },
+      { name: "description", content: "Sign in to Senganeza Severain34+ with your username, email or phone number." },
+      { property: "og:title", content: "Sign in — Senganeza Severain34+" },
+      { property: "og:description", content: "Access your Senganeza Severain34+ account." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
@@ -121,10 +123,7 @@ function AuthPage() {
       <div className="absolute right-4 top-4 z-10"><LanguageSelect /></div>
       <section className="relative hidden overflow-hidden border-r border-border bg-surface p-12 lg:flex lg:flex-col lg:justify-between">
         <div className="brand-gradient absolute -top-32 -left-24 h-96 w-96 rounded-full opacity-20 blur-3xl" />
-        <div className="relative flex items-center gap-2 font-display text-xl font-semibold">
-          <MessageCircle className="h-6 w-6 text-primary" />
-          Pulse
-        </div>
+        <BrandLogo />
         <div className="relative max-w-md space-y-4">
           <h1 className="font-display text-4xl leading-tight font-semibold">
             Conversations that move at the speed of your team.
@@ -230,7 +229,7 @@ function AuthPage() {
           </button>
 
           <p className="text-center text-sm text-muted-foreground">
-            {mode === "signin" ? "New to Pulse?" : "Already have an account?"}{" "}
+            {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
             <button
               type="button"
               onClick={() => {
