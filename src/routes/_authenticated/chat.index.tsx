@@ -3,9 +3,9 @@ import { MessageCircle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/chat/")({
   head: () => ({ meta: [
-    { title: "Chats" },
+    { title: "Chats — Senganeza Severain34+" },
     { name: "description", content: "Choose a conversation or start a new chat." },
-    { property: "og:title", content: "Chats" },
+    { property: "og:title", content: "Chats — Senganeza Severain34+" },
     { property: "og:description", content: "Choose a conversation or start a new chat." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
