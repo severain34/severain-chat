@@ -15,6 +15,13 @@
       "when": 1790250250268,
       "tag": "0001_fix_conv_select_add_reels",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791014260016,
+      "tag": "0002_admin_roles",
+      "breakpoints": true
     }
   ]
 }
