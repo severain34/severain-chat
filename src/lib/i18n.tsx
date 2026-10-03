@@ -64,10 +64,11 @@ type I18nValue = { language: Language; setLanguage: (language: Language) => void
 const I18nContext = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("en");
+  const [language, setLanguageState] = useState<Language>("rw");
   useEffect(() => {
     const stored = window.localStorage.getItem("pulse-language");
     if (stored === "en" || stored === "fr" || stored === "rw") setLanguageState(stored);
+    document.documentElement.lang = stored === "en" || stored === "fr" ? stored : "rw";
   }, []);
   function setLanguage(next: Language) {
     setLanguageState(next);
