@@ -26,7 +26,7 @@ import { useI18n } from "@/lib/i18n";
 import { BrandLogo } from "@/components/brand-logo";
 
 type Tab = "chats" | "reels" | "contacts" | "stories" | "channels" | "saved" | "calls" | "ai";
-export type CentralView = "reels" | "calls" | "ai" | "settings" | null;
+export type CentralView = "reels" | "calls" | "ai" | "settings" | "admin" | null;
 
 export function ChatSidebar({ userId, className = "", centralView, onCentralView }: { userId: string; className?: string; centralView?: CentralView; onCentralView?: (view: CentralView) => void }) {
   const [tab, setTab] = useState<Tab>("chats");
@@ -36,6 +36,8 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
   const [profileOpen, setProfileOpen] = useState(false);
   const { data: conversations } = useConversations(userId);
   const { data: profile, refetch: refetchProfile } = useMyProfile(userId);
+  const { data: isAdmin } = useIsAdmin(userId);
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const params = useParams({ strict: false }) as { conversationId?: string };
   const { t } = useI18n();
@@ -57,6 +59,11 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
     void navigate({ to: "/chat/$conversationId", params: { conversationId: id } });
   }
 
+  async function toggleHide(row: ConversationSummary) {
+    await supabase.from("conversation_members").update({ archived: !row.membership.archived })
+      .eq("conversation_id", row.conversation.id).eq("user_id", userId);
+    void queryClient.invalidateQueries();
+  }
 
 
   function renderRow(row: ConversationSummary) {
@@ -66,7 +73,7 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
         key={row.conversation.id}
         to="/chat/$conversationId"
         params={{ conversationId: row.conversation.id }}
-        className={`flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent ${
+        className={`group flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent ${
           params.conversationId === row.conversation.id ? "bg-accent" : ""
         }`}
       >
@@ -99,6 +106,14 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
                   {row.unread}
                 </span>
               )}
+              <button
+                type="button"
+                title={row.membership.archived ? "Garura" : "Hisha ikiganiro"}
+                onClick={(event) => { event.preventDefault(); event.stopPropagation(); void toggleHide(row); }}
+                className="hidden rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground group-hover:inline-flex"
+              >
+                {row.membership.archived ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              </button>
             </span>
           </span>
         </span>
