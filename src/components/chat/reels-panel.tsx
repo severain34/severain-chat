@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Heart, ImagePlus, MessageCircle, Send, Upload, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Eye, EyeOff, Heart, ImagePlus, MessageCircle, Send, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
@@ -58,6 +58,22 @@ export function ReelsPanel({ userId }: { userId: string }) {
   const [caption, setCaption] = useState("");
   const [busy, setBusy] = useState(false);
   const { t } = useI18n();
+  const [filter, setFilter] = useState<"all" | "liked" | "hidden">("all");
+  const [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => {
+    try { setHidden(JSON.parse(window.localStorage.getItem("senganeza-hidden-reels") ?? "[]")); } catch { setHidden([]); }
+  }, []);
+  function toggleHidden(id: string) {
+    setHidden((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      window.localStorage.setItem("senganeza-hidden-reels", JSON.stringify(next));
+      return next;
+    });
+  }
+  const visible = (data ?? []).filter((item) =>
+    filter === "hidden" ? hidden.includes(item.reel.id)
+      : filter === "liked" ? item.likes.some((l) => l.user_id === userId)
+      : !hidden.includes(item.reel.id));
   async function publish() {
     if (!file) return;
     setBusy(true);
@@ -80,7 +96,21 @@ export function ReelsPanel({ userId }: { userId: string }) {
       <textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={500} rows={2} placeholder={t("caption")} className="mt-3 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
       <Button className="mt-2 w-full" disabled={!file || busy} onClick={() => void publish()}>{t("publish")}</Button>
     </section>
-    {(data ?? []).map((item) => <ReelCard key={item.reel.id} item={item} userId={userId} refresh={() => void refetch()} />)}
-    {(data ?? []).length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{t("noReels")}</p>}
+    <div className="flex gap-1 rounded-xl bg-muted p-1">
+      {([["all", "Byose"], ["liked", "Ibyo nakunze"], ["hidden", "Ibihishwe"]] as const).map(([value, label]) => (
+        <button key={value} type="button" onClick={() => setFilter(value)} className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${filter === value ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+          {value === "liked" && <Heart className="mr-1 inline h-3.5 w-3.5" />}{value === "hidden" && <EyeOff className="mr-1 inline h-3.5 w-3.5" />}{label}
+        </button>
+      ))}
+    </div>
+    {visible.map((item) => (
+      <div key={item.reel.id} className="relative">
+        <button type="button" onClick={() => toggleHidden(item.reel.id)} className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground">
+          {hidden.includes(item.reel.id) ? <><Eye className="h-3.5 w-3.5" /> Garura</> : <><EyeOff className="h-3.5 w-3.5" /> Hisha</>}
+        </button>
+        <ReelCard item={item} userId={userId} refresh={() => void refetch()} />
+      </div>
+    ))}
+    {visible.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{filter === "liked" ? "Nta reel urakunda." : filter === "hidden" ? "Nta reel wahishe." : t("noReels")}</p>}
   </div>;
 }
