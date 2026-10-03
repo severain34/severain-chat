@@ -27,7 +27,7 @@ export function AdminPanel() {
 
   async function removeReel(id: string) {
     const { error } = await supabase.from("reels").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Reel yasibwe");
     void reels.refetch(); void stats.refetch();
   }
