@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Archive, BellOff, Bot, Clapperboard, Hash, MessageCircle, Pin, Plus, Search, Settings, Star, Users } from "lucide-react";
+import { BellOff, Bot, Clapperboard, Eye, EyeOff, Hash, MessageCircle, Pin, Plus, Search, Settings, ShieldCheck, Star, Users } from "lucide-react";
+import { useIsAdmin } from "@/components/chat/admin-panel";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -26,7 +27,7 @@ import { useI18n } from "@/lib/i18n";
 import { BrandLogo } from "@/components/brand-logo";
 
 type Tab = "chats" | "reels" | "contacts" | "stories" | "channels" | "saved" | "calls" | "ai";
-export type CentralView = "reels" | "calls" | "ai" | "settings" | null;
+export type CentralView = "reels" | "calls" | "ai" | "settings" | "admin" | null;
 
 export function ChatSidebar({ userId, className = "", centralView, onCentralView }: { userId: string; className?: string; centralView?: CentralView; onCentralView?: (view: CentralView) => void }) {
   const [tab, setTab] = useState<Tab>("chats");
@@ -36,6 +37,8 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
   const [profileOpen, setProfileOpen] = useState(false);
   const { data: conversations } = useConversations(userId);
   const { data: profile, refetch: refetchProfile } = useMyProfile(userId);
+  const { data: isAdmin } = useIsAdmin(userId);
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const params = useParams({ strict: false }) as { conversationId?: string };
   const { t } = useI18n();
@@ -57,6 +60,11 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
     void navigate({ to: "/chat/$conversationId", params: { conversationId: id } });
   }
 
+  async function toggleHide(row: ConversationSummary) {
+    await supabase.from("conversation_members").update({ archived: !row.membership.archived })
+      .eq("conversation_id", row.conversation.id).eq("user_id", userId);
+    void queryClient.invalidateQueries();
+  }
 
 
   function renderRow(row: ConversationSummary) {
@@ -66,7 +74,7 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
         key={row.conversation.id}
         to="/chat/$conversationId"
         params={{ conversationId: row.conversation.id }}
-        className={`flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent ${
+        className={`group flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent ${
           params.conversationId === row.conversation.id ? "bg-accent" : ""
         }`}
       >
@@ -99,6 +107,14 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
                   {row.unread}
                 </span>
               )}
+              <button
+                type="button"
+                title={row.membership.archived ? "Garura" : "Hisha ikiganiro"}
+                onClick={(event) => { event.preventDefault(); event.stopPropagation(); void toggleHide(row); }}
+                className="hidden rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground group-hover:inline-flex"
+              >
+                {row.membership.archived ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              </button>
             </span>
           </span>
         </span>
@@ -108,9 +124,9 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
 
   return (
     <aside className={`flex h-full border-r border-border bg-surface ${className}`}>
-      <nav className="flex w-[72px] shrink-0 flex-col items-center border-r border-border bg-rail px-2 py-3">
-        <BrandLogo compact className="mb-3" />
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+      <nav className="flex w-[76px] shrink-0 flex-col items-center border-r border-border bg-rail px-2 py-3">
+        <BrandLogo compact className="mb-4" />
+        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
           {(
             [
               ["chats", MessageCircle, t("chats")],
@@ -122,20 +138,28 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
               ["saved", Star, t("saved")],
               ["ai", Bot, t("ai")],
               ["settings", Settings, t("settings")],
+              ...(isAdmin ? ([["admin", ShieldCheck, "Admin"]] as const) : []),
             ] as const
-          ).map(([value, Icon, label]) => (
-            <button key={value} type="button" onClick={() => {
-              if (value === "reels" || value === "calls" || value === "ai" || value === "settings") {
-                onCentralView?.(value);
-              } else {
-                onCentralView?.(null);
-                setTab(value);
-              }
-            }} title={label}
-              className={`flex w-14 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] font-medium transition-colors ${(centralView === value || (!centralView && tab === value)) ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>
-              <Icon className="h-5 w-5" /><span className="max-w-full truncate">{label}</span>
-            </button>
-          ))}
+          ).map(([value, Icon, label]) => {
+            const active = centralView === value || (!centralView && tab === value);
+            return (
+              <button key={value} type="button" onClick={() => {
+                if (value === "reels" || value === "calls" || value === "ai" || value === "settings" || value === "admin") {
+                  onCentralView?.(value);
+                } else {
+                  onCentralView?.(null);
+                  setTab(value);
+                }
+              }} title={label}
+                className={`group relative flex w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-medium transition-all ${active ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                {active && <span className="absolute -left-2 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-primary" />}
+                <span className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all ${active ? "bg-primary text-primary-foreground shadow-md" : "group-hover:bg-accent"}`}>
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                <span className="max-w-full truncate">{label}</span>
+              </button>
+            );
+          })}
         </div>
         <LanguageSelect compact />
       </nav>
@@ -200,7 +224,7 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
                   onClick={() => setShowArchived((v) => !v)}
                   className="mt-2 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-xs text-muted-foreground hover:bg-accent"
                 >
-                  <Archive className="h-3.5 w-3.5" /> Archived ({archived.length})
+                  <EyeOff className="h-3.5 w-3.5" /> Ibiganiro bihishwe ({archived.length})
                 </button>
                 {showArchived && archived.map(renderRow)}
               </>

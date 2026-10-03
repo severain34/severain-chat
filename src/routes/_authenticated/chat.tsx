@@ -10,6 +10,7 @@ import { notificationsSupported, useMessageNotifications } from "@/lib/notificat
 import { ReelsPanel } from "@/components/chat/reels-panel";
 import { AiPanel, CallsPanel } from "@/components/chat/calls-panel";
 import { SettingsPanel } from "@/components/chat/settings-panel";
+import { AdminPanel } from "@/components/chat/admin-panel";
 import type { CentralView } from "@/components/chat/chat-sidebar";
 
 export const Route = createFileRoute("/_authenticated/chat")({
@@ -83,6 +84,7 @@ function ChatLayout() {
           {centralView === "calls" && <div className="h-full w-full overflow-y-auto"><CallsPanel userId={userId} /></div>}
           {centralView === "ai" && <div className="h-full w-full"><AiPanel /></div>}
           {centralView === "settings" && profile && <div className="h-full w-full overflow-y-auto"><SettingsPanel profile={profile} onProfileSaved={() => void refetchProfile()} onSignOut={() => void signOut()} /></div>}
+          {centralView === "admin" && <div className="h-full w-full overflow-y-auto"><AdminPanel /></div>}
           {!centralView && <Outlet />}
         </main>
       </div>
