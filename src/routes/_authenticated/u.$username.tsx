@@ -31,6 +31,7 @@ function ProfilePage() {
   const { userId } = useCurrentUser();
   const { data: profile } = useProfileByUsername(username);
   const { data: stats, refetch: refetchStats } = useFollowStats(profile?.id ?? null, userId);
+  const { data: likes } = useLikesReceived(profile?.id ?? null);
   const { data: blocked, refetch: refetchBlocked } = useBlocked(userId);
 
   if (!profile) {
@@ -59,15 +60,18 @@ function ProfilePage() {
             {profile.phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted-foreground" /> {profile.phone}</p>}
           </div>
 
-          <div className="mt-4 flex justify-center gap-6 text-sm">
-            <span>
-              <strong>{stats?.followers ?? 0}</strong>{" "}
-              <span className="text-muted-foreground">followers</span>
-            </span>
-            <span>
-              <strong>{stats?.following ?? 0}</strong>{" "}
-              <span className="text-muted-foreground">following</span>
-            </span>
+          <div className="mt-4 grid grid-cols-4 gap-2 text-sm">
+            {[
+              [likes?.reels ?? 0, "reels"],
+              [likes?.likes ?? 0, "likes"],
+              [stats?.followers ?? 0, "followers"],
+              [stats?.following ?? 0, "following"],
+            ].map(([n, label]) => (
+              <span key={label} className="rounded-xl bg-muted px-2 py-2">
+                <strong className="block text-lg">{n}</strong>
+                <span className="text-xs text-muted-foreground">{label}</span>
+              </span>
+            ))}
           </div>
 
           {!isSelf && userId && (
