@@ -6,7 +6,7 @@ const dictionaries = {
   en: {
     chats: "Chats", reels: "Reels", stories: "Updates", channels: "Channels", calls: "Calls",
     contacts: "Contacts", saved: "Saved", ai: "AI", search: "Search conversations", newChat: "New conversation",
-    profile: "Profile", settings: "Settings", account: "Your account", language: "Language", logout: "Log out", logoutTitle: "Log out of senganeza severain34+?",
+    profile: "Profile", settings: "Settings", account: "Your account", language: "Language", logout: "Log out", logoutTitle: "Log out of Vuga Rwanda?",
     logoutBody: "You can sign back in anytime. Your messages will remain safely stored.", cancel: "Cancel",
     followers: "Followers", following: "Following", about: "About", phone: "Phone number", username: "Username",
     save: "Save changes", photo: "Change photo", welcome: "Welcome back", create: "Create your account",
@@ -24,7 +24,7 @@ const dictionaries = {
   fr: {
     chats: "Discussions", reels: "Reels", stories: "Actus", channels: "Chaînes", calls: "Appels",
     contacts: "Contacts", saved: "Enregistrés", ai: "IA", search: "Rechercher", newChat: "Nouvelle discussion",
-    profile: "Profil", settings: "Paramètres", account: "Votre compte", language: "Langue", logout: "Déconnexion", logoutTitle: "Se déconnecter de senganeza severain34+ ?",
+    profile: "Profil", settings: "Paramètres", account: "Votre compte", language: "Langue", logout: "Déconnexion", logoutTitle: "Se déconnecter de Vuga Rwanda ?",
     logoutBody: "Vous pourrez vous reconnecter à tout moment. Vos messages resteront enregistrés.", cancel: "Annuler",
     followers: "Abonnés", following: "Abonnements", about: "À propos", phone: "Numéro de téléphone", username: "Nom d’utilisateur",
     save: "Enregistrer", photo: "Changer la photo", welcome: "Bon retour", create: "Créer votre compte",
@@ -42,7 +42,7 @@ const dictionaries = {
   rw: {
     chats: "Ubutumwa", reels: "Reels", stories: "Amakuru", channels: "Imiyoboro", calls: "Ihamagara",
     contacts: "Abo uzi", saved: "Byabitswe", ai: "AI", search: "Shakisha ibiganiro", newChat: "Ikiganiro gishya",
-    profile: "Umwirondoro", settings: "Igenamiterere", account: "Konti yawe", language: "Ururimi", logout: "Sohoka", logoutTitle: "Gusohoka muri senganeza severain34+?",
+    profile: "Umwirondoro", settings: "Igenamiterere", account: "Konti yawe", language: "Ururimi", logout: "Sohoka", logoutTitle: "Gusohoka muri Vuga Rwanda?",
     logoutBody: "Ushobora kongera kwinjira igihe icyo ari cyo cyose. Ubutumwa bwawe burabikwa neza.", cancel: "Hagarika",
     followers: "Abagukurikira", following: "Abo ukurikira", about: "Ibyerekeye", phone: "Nimero ya telefoni", username: "Izina ukoresha",
     save: "Bika impinduka", photo: "Hindura ifoto", welcome: "Murakaza neza", create: "Fungura konti",

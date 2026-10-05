@@ -16,10 +16,10 @@ export const Route = createFileRoute("/auth")({
     typeof s['next'] === "string" ? { next: s['next'] as string } : {},
   head: () => ({
     meta: [
-      { title: "Sign in — Senganeza Severain34+" },
-      { name: "description", content: "Sign in to Senganeza Severain34+ with your username, email or phone number." },
-      { property: "og:title", content: "Sign in — Senganeza Severain34+" },
-      { property: "og:description", content: "Access your Senganeza Severain34+ account." },
+      { title: "Sign in — Vuga Rwanda" },
+      { name: "description", content: "Sign in to Vuga Rwanda with your username, email or phone number." },
+      { property: "og:title", content: "Sign in — Vuga Rwanda" },
+      { property: "og:description", content: "Access your Vuga Rwanda account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -76,7 +76,7 @@ function AuthPage() {
         if (!taken.username) throw new Error("That username is already taken");
         if (!taken.phone) throw new Error("That phone number is already in use");
 
-        const { error } = await supabase.auth.signUp({
+        const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -89,8 +89,11 @@ function AuthPage() {
           },
         });
         if (error) throw error;
+        if (signUpData.user && signUpData.user.identities?.length === 0) {
+          throw new Error("Iyi imeyili isanzwe ifite konti. Injira cyangwa ukoreshe indi imeyili.");
+        }
         setSentConfirmation(true);
-        toast.success("Check your inbox to confirm your account");
+        toast.success("Imeyili yo kwemeza yoherejwe — reba inbox yawe", { duration: 8000 });
       } else {
         const result = await signInWithIdentifier({
           data: { identifier: identifier.trim(), password },
@@ -150,9 +153,26 @@ function AuthPage() {
           </div>
 
           {sentConfirmation ? (
-            <div className="rounded-xl border border-border bg-surface p-4 text-sm text-muted-foreground">
-              We sent a confirmation link to <span className="text-foreground">{email}</span>. Confirm it, then sign
-              in.
+            <div className="space-y-3 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
+              <p className="font-semibold">📧 Reba imeyili yawe / Check your email</p>
+              <p className="text-muted-foreground">
+                Twohereje link yo kwemeza kuri <span className="font-medium text-foreground">{email}</span>. Kanda kuri iyo link, hanyuma winjire.
+                Niba utayibona, reba muri <strong>Spam / Promotions</strong>.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: window.location.origin } });
+                  setBusy(false);
+                  if (error) toast.error(error.message);
+                  else toast.success("Imeyili yongeye koherezwa");
+                }}
+                className="w-full rounded-xl border border-border bg-surface px-4 py-2 font-medium hover:bg-accent disabled:opacity-60"
+              >
+                Ongera wohereze imeyili
+              </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">

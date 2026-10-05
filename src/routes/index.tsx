@@ -8,16 +8,16 @@ export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Senganeza Severain34+ — Messaging, calls and Reels" },
+      { title: "Vuga Rwanda — Messaging, calls and Reels" },
       {
         name: "description",
         content:
-          "Senganeza Severain34+ brings private chats, groups, calls, Reels and stories together.",
+          "Vuga Rwanda brings private chats, groups, calls, Reels and stories together.",
       },
-      { property: "og:title", content: "Senganeza Severain34+ — Messaging, calls and Reels" },
+      { property: "og:title", content: "Vuga Rwanda — Messaging, calls and Reels" },
       {
         property: "og:description",
-        content: "Senganeza Severain34+ brings private chats, groups, calls, Reels and stories together.",
+        content: "Vuga Rwanda brings private chats, groups, calls, Reels and stories together.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -61,7 +61,7 @@ function Landing() {
             Messaging that feels immediate, private and calm.
           </h1>
           <p className="relative mt-5 max-w-xl text-lg text-muted-foreground">
-            Senganeza Severain34+ brings direct messages, groups, channels, voice notes and stories together — in real time, with a
+            Vuga Rwanda brings direct messages, groups, channels, voice notes and stories together — in real time, with a
             dark-first interface built for long conversations.
           </p>
           <Link

@@ -22,9 +22,9 @@ function oauthApi(): OAuthApi {
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
   head: () => ({ meta: [
-    { title: "Connect an app — Senganeza Severain34+" },
-    { name: "description", content: "Review and approve an app connection to your Senganeza Severain34+ account." },
-    { property: "og:title", content: "Connect an app — Senganeza Severain34+" },
+    { title: "Connect an app — Vuga Rwanda" },
+    { name: "description", content: "Review and approve an app connection to your Vuga Rwanda account." },
+    { property: "og:title", content: "Connect an app — Vuga Rwanda" },
     { property: "og:description", content: "Review an account connection request." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
