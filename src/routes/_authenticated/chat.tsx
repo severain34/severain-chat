@@ -15,9 +15,9 @@ import type { CentralView } from "@/components/chat/chat-sidebar";
 
 export const Route = createFileRoute("/_authenticated/chat")({
   head: () => ({ meta: [
-    { title: "Messages — Senganeza Severain34+" },
+    { title: "Messages — Vuga Rwanda" },
     { name: "description", content: "Private chats, Reels, calls, AI Ask, and account settings." },
-    { property: "og:title", content: "Messages — Senganeza Severain34+" },
+    { property: "og:title", content: "Messages — Vuga Rwanda" },
     { property: "og:description", content: "Private chats, Reels, calls, AI Ask, and account settings." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

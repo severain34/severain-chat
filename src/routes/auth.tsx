@@ -16,10 +16,10 @@ export const Route = createFileRoute("/auth")({
     typeof s['next'] === "string" ? { next: s['next'] as string } : {},
   head: () => ({
     meta: [
-      { title: "Sign in — Senganeza Severain34+" },
-      { name: "description", content: "Sign in to Senganeza Severain34+ with your username, email or phone number." },
-      { property: "og:title", content: "Sign in — Senganeza Severain34+" },
-      { property: "og:description", content: "Access your Senganeza Severain34+ account." },
+      { title: "Sign in — Vuga Rwanda" },
+      { name: "description", content: "Sign in to Vuga Rwanda with your username, email or phone number." },
+      { property: "og:title", content: "Sign in — Vuga Rwanda" },
+      { property: "og:description", content: "Access your Vuga Rwanda account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
