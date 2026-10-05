@@ -81,6 +81,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
 export function useI18n() {
   const value = useContext(I18nContext);
-  if (!value) throw new Error("useI18n must be used within I18nProvider");
+  // Fall back to Kinyarwanda instead of crashing (e.g. during hot reload or before the provider mounts).
+  if (!value) return { language: "rw" as Language, setLanguage: () => {}, t: (key: TranslationKey) => dictionaries.rw[key] };
   return value;
 }
