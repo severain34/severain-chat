@@ -1,3 +1,4 @@
+import { useLikesReceived } from "@/lib/profile-stats";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ArrowLeft, MessageCircle, Phone, ShieldBan, UserRound } from "lucide-react";
