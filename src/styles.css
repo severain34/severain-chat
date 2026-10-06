@@ -47,11 +47,17 @@
   --color-bubble-in: var(--bubble-in);
   --color-bubble-in-foreground: var(--bubble-in-foreground);
   --color-online: var(--online);
+  --color-media-stage: var(--media-stage);
+  --color-media-ink: var(--media-ink);
+  --color-media-control: var(--media-control);
   --color-sidebar: var(--rail);
   --color-sidebar-foreground: var(--foreground);
 }
 
 :root {
+  --media-stage: oklch(0.12 0.005 205);
+  --media-ink: oklch(0.98 0 0);
+  --media-control: oklch(0.2 0.005 205 / 0.75);
   --radius: 0.5rem;
 
   /* WhatsApp dark */
@@ -190,4 +196,19 @@
     radial-gradient(circle at 70% 65%, var(--chat-pattern) 0 3px, transparent 3px),
     radial-gradient(circle at 45% 85%, var(--chat-pattern) 0 2px, transparent 2px);
   background-size: 180px 180px, 240px 240px, 200px 200px;
+}
+
+.reel-media {
+  aspect-ratio: 9 / 16;
+  height: min(70dvh, 700px);
+  max-width: 100%;
+}
+.reel-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 740px;
+  scroll-snap-align: start;
+  scroll-margin-top: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

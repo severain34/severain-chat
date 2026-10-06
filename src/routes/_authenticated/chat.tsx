@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,9 +11,14 @@ import { ReelsPanel } from "@/components/chat/reels-panel";
 import { AiPanel, CallsPanel } from "@/components/chat/calls-panel";
 import { SettingsPanel } from "@/components/chat/settings-panel";
 import { AdminPanel } from "@/components/chat/admin-panel";
+import { ActivityPanel } from "@/components/chat/activity-panel";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+import { useSocialRealtime } from "@/lib/social";
 import type { CentralView } from "@/components/chat/chat-sidebar";
 
 export const Route = createFileRoute("/_authenticated/chat")({
+  validateSearch: (search: Record<string, unknown>) => ({ reel: typeof search.reel === "string" && /^[0-9a-f-]{36}$/i.test(search.reel) ? search.reel : undefined }),
   head: () => ({ meta: [
     { title: "Messages — Vuga Rwanda" },
     { name: "description", content: "Private chats, Reels, calls, AI Ask, and account settings." },
@@ -28,7 +33,10 @@ export const Route = createFileRoute("/_authenticated/chat")({
 function ChatLayout() {
   const { userId } = useCurrentUser();
   const { data: profile, refetch: refetchProfile } = useMyProfile(userId);
-  const [centralView, setCentralView] = useState<CentralView>(null);
+  const search = useSearch({ from: "/_authenticated/chat" });
+  const [selectedReel, setSelectedReel] = useState<string | undefined>(search.reel);
+  const [centralView, setCentralView] = useState<CentralView>(search.reel ? "reels" : null);
+  useEffect(() => { if (search.reel) { setSelectedReel(search.reel); setCentralView("reels"); } }, [search.reel]);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const params = useParams({ strict: false }) as { conversationId?: string };
@@ -72,15 +80,18 @@ function ChatLayout() {
 
   return (
     <CallProvider userId={userId}>
+      <SocialSubscription userId={userId} />
       <div className="flex h-screen overflow-hidden bg-background">
         <ChatSidebar
           userId={userId}
           centralView={centralView}
-          onCentralView={setCentralView}
+          onCentralView={(view) => { setSelectedReel(undefined); setCentralView(view); }}
           className={`w-full shrink-0 md:flex md:w-[390px] ${hasConversation || hasCentralView ? "hidden md:flex" : "flex"}`}
         />
-        <main className={`min-w-0 flex-1 ${hasConversation || hasCentralView ? "flex" : "hidden md:flex"}`}>
-          {centralView === "reels" && <div className="h-full w-full overflow-y-auto"><ReelsPanel userId={userId} /></div>}
+        <main className={`min-w-0 flex-1 flex-col ${hasConversation || hasCentralView ? "flex" : "hidden md:flex"}`}>
+          {hasCentralView && <div className="border-b border-border px-3 py-2 md:hidden"><Button variant="ghost" size="icon" aria-label="Back to chats" onClick={() => setCentralView(null)}><ArrowLeft /></Button></div>}
+          {centralView === "activity" && <div className="min-h-0 w-full flex-1 overflow-y-auto"><ActivityPanel userId={userId} onOpenReel={(id) => { setSelectedReel(id); setCentralView("reels"); }} /></div>}
+          {centralView === "reels" && <div className="h-full w-full overflow-y-auto"><ReelsPanel userId={userId} initialReelId={selectedReel} /></div>}
           {centralView === "calls" && <div className="h-full w-full overflow-y-auto"><CallsPanel userId={userId} /></div>}
           {centralView === "ai" && <div className="h-full w-full"><AiPanel /></div>}
           {centralView === "settings" && profile && <div className="h-full w-full overflow-y-auto"><SettingsPanel profile={profile} onProfileSaved={() => void refetchProfile()} onSignOut={() => void signOut()} /></div>}
@@ -92,3 +103,5 @@ function ChatLayout() {
     </CallProvider>
   );
 }
+
+function SocialSubscription({ userId }: { userId: string }) { useSocialRealtime(userId); return null; }
