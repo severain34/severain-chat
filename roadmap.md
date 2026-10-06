@@ -1,5 +1,10 @@
 
-- [ ] Make the app match Telegram as closely as possible (layout, visuals, interactions)
+- [x] Retire earlier Telegram styling direction in favor of the current Vuga Rwanda social experience
+- [ ] Instagram-inspired Reels: vertical playback, following feed, likes, comments, saving and sharing
+- [ ] Private activity notifications for likes, comments and new followers, with read confirmation
+- [ ] Interactive follower/following/like lists and profile Reels
+- [ ] Secure social writes and remove username-based automatic administrator promotion
+- [ ] Verify signed-in social flows and web performance improvements
 - [x] Symbol-only custom logo shown across public, sign-in, chat, and account views
 - [x] Voice & video calls (1:1, in browser) + Calls history tab
 - [x] New-message notifications (alert + sound)
