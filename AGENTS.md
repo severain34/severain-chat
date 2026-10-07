@@ -9,4 +9,5 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep Reels, Calls, AI Ask, and Settings as central views selected from the persistent chat navigation so social tools have full working space.
+- Keep Reels, Calls, AI Ask, Settings, and Notifications as central views selected from persistent chat navigation so social tools have full working space.
+- Administrative mutations use authenticated server functions with a database role check before privileged access and append-only audit records; never derive permissions from usernames.

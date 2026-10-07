@@ -5,6 +5,9 @@
 - [ ] Interactive follower/following/like lists and profile Reels
 - [ ] Secure social writes and remove username-based automatic administrator promotion
 - [ ] Verify signed-in social flows and web performance improvements
+- [ ] Current request: clickable social lists, unfollow, Notifications navigation and repaired video signaling
+- [ ] Current request: authenticated administrator CRUD for users and activity with audit records
+- [ ] Google consent branding — requires owner-provided Google OAuth branding configuration
 - [x] Symbol-only custom logo shown across public, sign-in, chat, and account views
 - [x] Voice & video calls (1:1, in browser) + Calls history tab
 - [x] New-message notifications (alert + sound)
