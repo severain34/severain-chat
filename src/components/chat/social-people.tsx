@@ -16,7 +16,7 @@ export function FollowButton({ userId, targetId }: { userId: string; targetId: s
   const { t } = useI18n();
   const follows = following?.includes(targetId) ?? false;
   if (targetId === userId) return null;
-  return <Button size="sm" variant={follows ? "outline" : "default"} disabled={busy || !following}
+  return <Button size="sm" variant={follows ? "outline" : "default"} aria-label={t(follows ? "unfollow" : "follow")} title={t(follows ? "unfollow" : "follow")} disabled={busy || !following}
     onClick={async () => {
       setBusy(true);
       cache.setQueryData<string[]>(["social-following", userId], previous => follows ? (previous ?? []).filter(id => id !== targetId) : [...(previous ?? []), targetId]);
@@ -28,7 +28,7 @@ export function FollowButton({ userId, targetId }: { userId: string; targetId: s
       }
     }}>
     {follows ? <UserCheck className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
-    {follows ? t("following") : t("follow")}
+    {follows ? t("unfollow") : t("follow")}
   </Button>;
 }
 

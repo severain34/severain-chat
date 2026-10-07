@@ -20,7 +20,7 @@ export function ActivityPanel({ userId, onOpenReel }: { userId: string; onOpenRe
     if (error) toast.error(t("actionFailed")); else void refetch();
   }
   return <div className="mx-auto w-full max-w-3xl px-4 py-6">
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5"><h1 className="font-display text-2xl font-semibold">{t("activity")}</h1><Button size="sm" variant="outline" disabled={!data?.some(row => !row.read_at)} onClick={() => void markRead()}><CheckCheck />{t("markAllRead")}</Button></header>
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5"><h1 className="font-display text-2xl font-semibold">{t("notifications")}</h1><Button size="sm" variant="outline" disabled={!data?.some(row => !row.read_at)} onClick={() => void markRead()}><CheckCheck />{t("markAllRead")}</Button></header>
     <div className="flex gap-2 py-4">{[false, true].map(value => <Button key={String(value)} size="sm" variant={unreadOnly === value ? "secondary" : "ghost"} onClick={() => setUnreadOnly(value)}>{t(value ? "unread" : "all")}</Button>)}</div>
     {isPending && <p className="py-10 text-center text-muted-foreground">{t("loading")}</p>}
     {isError && <Button variant="outline" onClick={() => void refetch()}>{t("retry")}</Button>}

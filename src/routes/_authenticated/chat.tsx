@@ -18,7 +18,7 @@ import { useSocialRealtime } from "@/lib/social";
 import type { CentralView } from "@/components/chat/chat-sidebar";
 
 export const Route = createFileRoute("/_authenticated/chat")({
-  validateSearch: (search: Record<string, unknown>) => ({ reel: typeof search.reel === "string" && /^[0-9a-f-]{36}$/i.test(search.reel) ? search.reel : undefined }),
+  validateSearch: (search: Record<string, unknown>): { reel?: string } => typeof search.reel === "string" && /^[0-9a-f-]{36}$/i.test(search.reel) ? { reel: search.reel } : {},
   head: () => ({ meta: [
     { title: "Messages — Vuga Rwanda" },
     { name: "description", content: "Private chats, Reels, calls, AI Ask, and account settings." },
@@ -91,7 +91,7 @@ function ChatLayout() {
         <main className={`min-w-0 flex-1 flex-col ${hasConversation || hasCentralView ? "flex" : "hidden md:flex"}`}>
           {hasCentralView && <div className="border-b border-border px-3 py-2 md:hidden"><Button variant="ghost" size="icon" aria-label="Back to chats" onClick={() => setCentralView(null)}><ArrowLeft /></Button></div>}
           {centralView === "activity" && <div className="min-h-0 w-full flex-1 overflow-y-auto"><ActivityPanel userId={userId} onOpenReel={(id) => { setSelectedReel(id); setCentralView("reels"); }} /></div>}
-          {centralView === "reels" && <div className="h-full w-full overflow-y-auto"><ReelsPanel userId={userId} initialReelId={selectedReel} /></div>}
+          {centralView === "reels" && <div className="min-h-0 w-full flex-1 overflow-y-auto"><ReelsPanel userId={userId} {...(selectedReel ? { initialReelId: selectedReel } : {})} /></div>}
           {centralView === "calls" && <div className="h-full w-full overflow-y-auto"><CallsPanel userId={userId} /></div>}
           {centralView === "ai" && <div className="h-full w-full"><AiPanel /></div>}
           {centralView === "settings" && profile && <div className="h-full w-full overflow-y-auto"><SettingsPanel profile={profile} onProfileSaved={() => void refetchProfile()} onSignOut={() => void signOut()} /></div>}
