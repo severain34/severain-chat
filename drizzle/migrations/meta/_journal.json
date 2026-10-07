@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790186482864,
+      "tag": "0000_calls_communities_broadcasts",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790250250268,
+      "tag": "0001_fix_conv_select_add_reels",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791014260016,
+      "tag": "0002_admin_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791293834328,
+      "tag": "0003_secure_social_activity_and_saved_reels",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791364593841,
+      "tag": "0004_administrator_audit_and_call_signals",
+      "breakpoints": true
+    }
+  ]
+}

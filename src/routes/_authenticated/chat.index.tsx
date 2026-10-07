@@ -2,6 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/chat/")({
+  head: () => ({ meta: [
+    { title: "Chats — Vuga Rwanda" },
+    { name: "description", content: "Choose a conversation or start a new chat." },
+    { property: "og:title", content: "Chats — Vuga Rwanda" },
+    { property: "og:description", content: "Choose a conversation or start a new chat." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: EmptyState,
 });
 

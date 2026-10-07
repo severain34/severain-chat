@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep Reels, Calls, AI Ask, Settings, and Notifications as central views selected from persistent chat navigation so social tools have full working space.
+- Administrative mutations use authenticated server functions with a database role check before privileged access and append-only audit records; never derive permissions from usernames.
