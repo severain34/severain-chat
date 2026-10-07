@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -15,7 +15,7 @@ export function useReels(userId: string | null, authorId?: string, reelId?: stri
   return useInfiniteQuery({
     queryKey: ["reels", userId, authorId, reelId], enabled: !!userId,
     initialPageParam: 0,
-    getNextPageParam: (lastPage, pages) => lastPage.length === 8 ? pages.length * 8 : undefined,
+    getNextPageParam: (lastPage: ReelFeedItem[], pages: ReelFeedItem[][]) => lastPage.length === 8 ? pages.length * 8 : undefined,
     queryFn: async ({ pageParam }): Promise<ReelFeedItem[]> => {
       let query = supabase.from("reels").select("*").order("created_at", { ascending: false }).order("id", { ascending: false }).range(pageParam, pageParam + 7);
       if (authorId) query = query.eq("author_id", authorId);

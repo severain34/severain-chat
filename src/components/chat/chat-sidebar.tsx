@@ -135,7 +135,7 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
             [
               ["chats", MessageCircle, t("chats")],
               ["reels", Clapperboard, t("reels")],
-              ["activity", Bell, t("activity")],
+              ["activity", Bell, t("notifications")],
               ["stories", Plus, t("stories")],
               ["channels", Hash, t("channels")],
               ["calls", Phone, t("calls")],
