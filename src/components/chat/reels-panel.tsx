@@ -14,7 +14,7 @@ import { useFollowing, useSavedReels } from "@/lib/social";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 
-function ReelCard({ item, userId, hidden, onHide }: { item: ReelFeedItem; userId: string; hidden: boolean; onHide: () => void }) {
+function ReelCard({ item, userId, hidden, onHide, activeReelId, onBecomeActive }: { item: ReelFeedItem; userId: string; hidden: boolean; onHide: () => void; activeReelId?: string | null; onBecomeActive: () => void }) {
   const cache = useQueryClient();
   const { t } = useI18n();
   const [comment, setComment] = useState("");
@@ -58,7 +58,7 @@ function ReelCard({ item, userId, hidden, onHide }: { item: ReelFeedItem; userId
         if (error) toast.error(t("actionFailed")); else void cache.invalidateQueries({ queryKey: ["reels"] });
       }}><Trash2 /></Button>}
     </header>
-    <div className="flex justify-center"><ReelPlayer item={item} onDoubleLike={() => void like(true)} /></div>
+    <div className="flex justify-center"><ReelPlayer item={item} onDoubleLike={() => void like(true)} activeReelId={activeReelId} onBecomeActive={onBecomeActive} pausedByModal={commentsOpen || peopleOpen} /></div>
     <div className="mt-2 flex items-center gap-1">
       <Button variant="ghost" size="icon" aria-label={t("likes")} aria-pressed={liked} disabled={busy} onClick={() => void like()} className={liked ? "text-destructive hover:text-destructive" : ""}><Heart className={liked ? "fill-current" : ""} /></Button>
       <Button variant="ghost" size="icon" aria-label={t("comments")} onClick={() => setCommentsOpen(true)}><MessageCircle /></Button>
@@ -88,7 +88,9 @@ function ReelCard({ item, userId, hidden, onHide }: { item: ReelFeedItem; userId
 
 export function ReelsPanel({ userId, authorId, initialReelId }: { userId: string; authorId?: string; initialReelId?: string }) {
   const [selectedId, setSelectedId] = useState(initialReelId);
-  const { data, isPending, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useReels(userId, authorId, selectedId);
+  const [filter, setFilter] = useState<"all" | "following" | "liked" | "saved" | "hidden">("all");
+  const [activeReelId, setActiveReelId] = useState<string | null>(initialReelId ?? null);
+  const { data, isPending, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useReels(userId, filter === "hidden" ? "all" : filter, authorId, selectedId);
   const { data: following } = useFollowing(userId);
   const { data: saved } = useSavedReels(userId);
   const [file, setFile] = useState<File | null>(null);
@@ -96,7 +98,7 @@ export function ReelsPanel({ userId, authorId, initialReelId }: { userId: string
   const [busy, setBusy] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "following" | "liked" | "saved" | "hidden">("all");
+  
   const [hidden, setHidden] = useState<string[]>([]);
   const { t } = useI18n();
   const cache = useQueryClient();
@@ -107,10 +109,10 @@ export function ReelsPanel({ userId, authorId, initialReelId }: { userId: string
   const visible = items.filter(item => filter === "hidden" ? hidden.includes(item.reel.id) : !hidden.includes(item.reel.id) && (filter === "all" || (filter === "following" && following?.includes(item.reel.author_id)) || (filter === "liked" && item.likes.some(like => like.user_id === userId)) || (filter === "saved" && saved?.includes(item.reel.id))));
   return <div className="mx-auto w-full max-w-3xl px-3 pb-8 sm:px-6">
     <header className="flex items-center justify-between border-b border-border py-5"><h1 className="font-display text-2xl font-semibold">{t("reels")}</h1>{!authorId && <Button size="sm" onClick={() => setUploadOpen(true)}><Plus />{t("newReel")}</Button>}</header>
-    <div className="flex gap-1 overflow-x-auto py-3" role="tablist" aria-label={t("reels")}>{(["all", "following", "liked", "saved", "hidden"] as const).map(value => <Button key={value} role="tab" aria-selected={filter === value} size="sm" variant={filter === value ? "secondary" : "ghost"} onClick={() => { setSelectedId(undefined); setFilter(value); }}>{t(value === "all" ? "forYou" : value === "saved" ? "savedReels" : value)}</Button>)}</div>
+    <div className="flex gap-1 overflow-x-auto py-3" role="tablist" aria-label={t("reels")}>{(["all", "following", "liked", "saved", "hidden"] as const).map(value => <Button key={value} role="tab" aria-selected={filter === value} size="sm" variant={filter === value ? "secondary" : "ghost"} onClick={() => { setSelectedId(undefined); setActiveReelId(null); setFilter(value); }}>{t(value === "all" ? "forYou" : value === "saved" ? "savedReels" : value)}</Button>)}</div>
     {isPending && <div className="mx-auto h-[60dvh] max-w-sm animate-pulse rounded-lg bg-muted" />}
     {isError && <Button variant="outline" onClick={() => void refetch()}>{t("retry")}</Button>}
-    {visible.map(item => <ReelCard key={item.reel.id} item={item} userId={userId} hidden={hidden.includes(item.reel.id)} onHide={() => setHidden(previous => { const next = previous.includes(item.reel.id) ? previous.filter(id => id !== item.reel.id) : [...previous, item.reel.id]; localStorage.setItem(`vuga-hidden-reels-${userId}`, JSON.stringify(next)); return next; })} />)}
+    {visible.map(item => <ReelCard key={item.reel.id} item={item} userId={userId} hidden={hidden.includes(item.reel.id)} activeReelId={activeReelId} onBecomeActive={() => setActiveReelId(item.reel.id)} onHide={() => setHidden(previous => { const next = previous.includes(item.reel.id) ? previous.filter(id => id !== item.reel.id) : [...previous, item.reel.id]; localStorage.setItem(`vuga-hidden-reels-${userId}`, JSON.stringify(next)); return next; })} />)}
     {!isPending && !isError && visible.length === 0 && <p className="py-16 text-center text-sm text-muted-foreground">{t(selectedId ? "reelUnavailable" : "noMatchingReels")}</p>}
     {hasNextPage && <div className="py-6 text-center"><Button variant="outline" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>{t(isFetchingNextPage ? "loading" : "loadMore")}</Button></div>}
     <Dialog open={uploadOpen} onOpenChange={open => { if (!busy) setUploadOpen(open); }}><DialogContent className="max-w-md"><DialogTitle>{t("shareReel")}</DialogTitle><DialogDescription className="sr-only">{t("chooseMedia")}</DialogDescription>

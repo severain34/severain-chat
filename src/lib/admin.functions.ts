@@ -65,9 +65,9 @@ export const mutateAdminRecord = createServerFn({ method: "POST" })
         }
         // Table-specific constraints still validate administrator writes.
         let result;
-        if (data.action === "create") result = await supabaseAdmin.from(data.resource).insert(values as never);
+        if (data.action === "create") result = await supabaseAdmin.from(data.resource).insert(values as any);
         else {
-          let query = data.action === "delete" ? supabaseAdmin.from(data.resource).delete() : supabaseAdmin.from(data.resource).update(values as never);
+          let query = data.action === "delete" ? supabaseAdmin.from(data.resource).delete() : supabaseAdmin.from(data.resource).update(values as any);
           if (data.id) query = query.eq("id", data.id);
           else if (data.resource === "reel_likes" && data.reelId && data.userId) query = query.eq("reel_id", data.reelId).eq("user_id", data.userId);
           else throw new Error("Choose a record");
