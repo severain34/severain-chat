@@ -73,9 +73,10 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     const pc = new RTCPeerConnection({ iceServers: ICE });
     pcRef.current = pc;
     local.getTracks().forEach((t) => pc.addTrack(t, local));
-    const remote = new MediaStream();
+    const tracks: MediaStreamTrack[] = [];
     pc.ontrack = (e) => {
-      e.streams[0]?.getTracks().forEach((t) => remote.addTrack(t));
+      if (!tracks.includes(e.track)) tracks.push(e.track);
+      const remote = new MediaStream(tracks);
       const cur = activeRef.current;
       if (cur) update({ ...cur, remote, phase: "live" });
     };
