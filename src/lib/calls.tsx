@@ -32,16 +32,7 @@ type Ctx = {
 };
 
 const CallContext = createContext<Ctx | null>(null);
-
-// NOTE: In production, you should fetch these from a secure endpoint (e.g., Supabase Edge Function)
-// that returns time-limited credentials for a TURN service like Twilio or Metered.ca.
-const ICE_CONFIG: RTCConfiguration = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    // Add TURN servers here for production reliability
-  ],
-};
+const ICE = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
 
 export function useCalls() {
   const ctx = useContext(CallContext);
@@ -63,12 +54,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
   }, []);
 
   const cleanup = useCallback(() => {
-    if (pcRef.current) {
-      pcRef.current.ontrack = null;
-      pcRef.current.onicecandidate = null;
-      pcRef.current.onconnectionstatechange = null;
-      pcRef.current.close();
-    }
+    pcRef.current?.close();
     pcRef.current = null;
     localRef.current?.getTracks().forEach((t) => t.stop());
     localRef.current = null;
@@ -82,87 +68,57 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     void chanRef.current?.send({ type: "broadcast", event: "signal", payload: { from: userId, signal } });
 
   async function setupPeer(call: Call, role: Role) {
-    try {
-      const local = await navigator.mediaDevices.getUserMedia({ 
-        audio: true, 
-        video: call.kind === "video" 
-      });
-      localRef.current = local;
-      
-      const pc = new RTCPeerConnection(ICE_CONFIG);
-      pcRef.current = pc;
-      
-      local.getTracks().forEach((t) => pc.addTrack(t, local));
-      
-      pc.ontrack = (e) => {
-        const remoteStream = e.streams[0] || new MediaStream([e.track]);
-        const cur = activeRef.current;
-        if (cur) {
-          update({ ...cur, remote: remoteStream, phase: "live" });
-        }
-      };
+    const local = await navigator.mediaDevices.getUserMedia({ audio: true, video: call.kind === "video" });
+    localRef.current = local;
+    const pc = new RTCPeerConnection({ iceServers: ICE });
+    pcRef.current = pc;
+    local.getTracks().forEach((t) => pc.addTrack(t, local));
+    const remote = new MediaStream();
+    pc.ontrack = (e) => {
+      e.streams[0]?.getTracks().forEach((t) => remote.addTrack(t));
+      const cur = activeRef.current;
+      if (cur) update({ ...cur, remote, phase: "live" });
+    };
+    pc.onicecandidate = (e) => {
+      if (e.candidate) send({ type: "ice", candidate: e.candidate.toJSON() });
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "failed") {
+        toast.error("Call connection failed");
+        void hangup();
+      }
+    };
 
-      pc.onicecandidate = (e) => {
-        if (e.candidate) send({ type: "ice", candidate: e.candidate.toJSON() });
-      };
-
-      pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "failed") {
-          toast.error("Call connection failed");
-          void hangup();
-        }
-      };
-
-      const channel = supabase.channel(`call-${call.id}`, { config: { broadcast: { self: false } } });
-      chanRef.current = channel;
-      
-      channel.on("broadcast", { event: "signal" }, async ({ payload }) => {
-        const { from, signal } = payload as { from: string; signal: Signal };
-        if (from === userId || !pcRef.current) return;
-        const peer = pcRef.current;
-
-        try {
-          if (signal.type === "ready" && role === "caller") {
-            const offer = await peer.createOffer();
-            await peer.setLocalDescription(offer);
-            send({ type: "offer", sdp: offer });
-          } else if (signal.type === "offer" && role === "callee") {
-            await peer.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-            const answer = await peer.createAnswer();
-            await peer.setLocalDescription(answer);
-            send({ type: "answer", sdp: answer });
-            
-            // Process queued candidates
-            for (const c of pendingIce.current) {
-              await peer.addIceCandidate(new RTCIceCandidate(c));
-            }
-            pendingIce.current = [];
-          } else if (signal.type === "answer" && role === "caller") {
-            await peer.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-            for (const c of pendingIce.current) {
-              await peer.addIceCandidate(new RTCIceCandidate(c));
-            }
-            pendingIce.current = [];
-          } else if (signal.type === "ice") {
-            if (peer.remoteDescription) {
-              await peer.addIceCandidate(new RTCIceCandidate(signal.candidate));
-            } else {
-              pendingIce.current.push(signal.candidate);
-            }
-          } else if (signal.type === "hangup") {
-            cleanup();
-          }
-        } catch (err) {
-          console.error("Signaling error:", err);
-        }
-      });
-
-      await new Promise<void>((resolve) => channel.subscribe((s) => s === "SUBSCRIBED" && resolve()));
-      return local;
-    } catch (err) {
-      console.error("Setup peer error:", err);
-      throw err;
-    }
+    const channel = supabase.channel(`call-${call.id}`, { config: { broadcast: { self: false } } });
+    chanRef.current = channel;
+    channel.on("broadcast", { event: "signal" }, async ({ payload }) => {
+      const { from, signal } = payload as { from: string; signal: Signal };
+      if (from === userId || !pcRef.current) return;
+      const peer = pcRef.current;
+      if (signal.type === "ready" && role === "caller") {
+        const offer = await peer.createOffer();
+        await peer.setLocalDescription(offer);
+        send({ type: "offer", sdp: offer });
+      } else if (signal.type === "offer" && role === "callee") {
+        await peer.setRemoteDescription(signal.sdp);
+        for (const c of pendingIce.current) await peer.addIceCandidate(c);
+        pendingIce.current = [];
+        const answer = await peer.createAnswer();
+        await peer.setLocalDescription(answer);
+        send({ type: "answer", sdp: answer });
+      } else if (signal.type === "answer" && role === "caller") {
+        await peer.setRemoteDescription(signal.sdp);
+        for (const c of pendingIce.current) await peer.addIceCandidate(c);
+        pendingIce.current = [];
+      } else if (signal.type === "ice") {
+        if (peer.remoteDescription) await peer.addIceCandidate(signal.candidate);
+        else pendingIce.current.push(signal.candidate);
+      } else if (signal.type === "hangup") {
+        cleanup();
+      }
+    });
+    await new Promise<void>((resolve) => channel.subscribe((s) => s === "SUBSCRIBED" && resolve()));
+    return local;
   }
 
   async function startCall(otherId: string, conversationId: string | null, kind: "voice" | "video") {
@@ -180,7 +136,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     try {
       const local = await setupPeer(call, "caller");
       const cur = activeRef.current;
-      if (cur) update({ ...cur, local });
+      if (cur) update({ ...(cur as ActiveCall), local });
     } catch {
       toast.error("Allow microphone/camera access to call");
       await supabase.from("calls").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", call.id);
@@ -227,6 +183,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     return !track.enabled;
   }
 
+  // Incoming calls + remote status changes.
   useEffect(() => {
     const channel = supabase
       .channel(`calls-${userId}`)
@@ -253,6 +210,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     return () => void supabase.removeChannel(channel);
   }, [userId, update, cleanup]);
 
+  // Unanswered outgoing calls time out after 45s.
   useEffect(() => {
     if (!active || active.phase !== "ringing" || active.role !== "caller") return;
     const t = window.setTimeout(() => void hangup(), 45_000);
