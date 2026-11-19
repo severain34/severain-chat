@@ -1,4 +1,6 @@
 
+- [ ] Priority: repair one-to-one video calling and verify incoming-call Accept and Decline end to end
+- [ ] Connect duhuze.com custom domain — blocked on the paid-plan requirement and domain setup
 - [x] Retire earlier Telegram styling direction in favor of the current Vuga Rwanda social experience
 - [ ] Instagram-inspired Reels: vertical playback, following feed, likes, comments, saving and sharing
 - [ ] Private activity notifications for likes, comments and new followers, with read confirmation
