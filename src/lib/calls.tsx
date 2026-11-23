@@ -71,6 +71,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
   const stopSignalsRef = useRef<(() => void) | null>(null);
   const localRef = useRef<MediaStream | null>(null);
   const pendingIce = useRef<RTCIceCandidateInit[]>([]);
+  const readActive = (): ActiveCall | null => activeRef.current;
 
   const update = useCallback((next: ActiveCall | null) => {
     activeRef.current = next;
@@ -113,7 +114,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
       if (!tracks.includes(event.track)) tracks.push(event.track);
       const remote = new MediaStream(tracks);
       const current = activeRef.current;
-      if (current) update({ ...current, remote, phase: "live" });
+      if (current) update({ ...current, remote });
     };
     pc.onicecandidate = (event) => {
       if (event.candidate) void send({ type: "ice", candidate: event.candidate.toJSON() }).catch(() => {
@@ -236,7 +237,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
       await send({ type: "ready" });
     } catch (error) {
       local?.getTracks().forEach((track) => track.stop());
-      const current = activeRef.current;
+      const current = readActive();
       if (current) {
         await supabase.from("calls").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", current.call.id);
         cleanup();
@@ -271,6 +272,10 @@ export function CallProvider({ userId, children }: { userId: string; children: R
         .select()
         .single();
       if (error || !acceptedCall) throw new Error("This call is no longer available");
+      if (readActive()?.call.id !== current.call.id) {
+        local.getTracks().forEach((track) => track.stop());
+        return;
+      }
       update({ ...current, call: acceptedCall, phase: "connecting", local });
       await setupPeer(current.call, "callee", local);
       await send({ type: "ready" });
@@ -363,6 +368,8 @@ export function CallProvider({ userId, children }: { userId: string; children: R
             update({ call: data, role: "callee", phase: "ringing", local: null, remote: null });
           }
         }
+      } catch {
+        // Retry a temporary network outage without an unhandled rejection.
       } finally {
         if (!stopped) timer = window.setTimeout(() => void pollCalls(), 2_000);
       }
