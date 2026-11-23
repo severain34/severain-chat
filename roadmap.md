@@ -1,5 +1,6 @@
 
-- [ ] Priority: repair one-to-one video calling, including clear camera/microphone permission recovery, and verify incoming-call Accept and Decline end to end
+- [ ] Current priority: replace transient call broadcasts with durable participant-only call signaling; verify video, Accept and Decline
+- [ ] Add computer installation with the existing logo and a public installation page (online use)
 - [ ] Connect duhuze.com custom domain — blocked on the paid-plan requirement and domain setup
 - [x] Retire earlier Telegram styling direction in favor of the current Vuga Rwanda social experience
 - [ ] Instagram-inspired Reels: vertical playback, following feed, likes, comments, saving and sharing

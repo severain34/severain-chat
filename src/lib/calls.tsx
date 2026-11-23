@@ -1,18 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { createSignalInbox, type CallSignal } from "@/lib/call-signaling";
 
 export type Call = Tables<"calls">;
 type Role = "caller" | "callee";
-type Signal =
-  | { type: "ready" }
-  | { type: "offer"; sdp: RTCSessionDescriptionInit }
-  | { type: "answer"; sdp: RTCSessionDescriptionInit }
-  | { type: "ice"; candidate: RTCIceCandidateInit }
-  | { type: "hangup" };
 
 export type ActiveCall = {
   call: Call;
@@ -74,7 +68,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
   const activeRef = useRef<ActiveCall | null>(null);
   const busyRef = useRef(false);
   const pcRef = useRef<RTCPeerConnection | null>(null);
-  const chanRef = useRef<RealtimeChannel | null>(null);
+  const stopSignalsRef = useRef<(() => void) | null>(null);
   const localRef = useRef<MediaStream | null>(null);
   const pendingIce = useRef<RTCIceCandidateInit[]>([]);
 
@@ -93,14 +87,19 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     pcRef.current = null;
     localRef.current?.getTracks().forEach((track) => track.stop());
     localRef.current = null;
-    if (chanRef.current) void supabase.removeChannel(chanRef.current);
-    chanRef.current = null;
+    stopSignalsRef.current?.();
+    stopSignalsRef.current = null;
     pendingIce.current = [];
     update(null);
   }, [update]);
 
-  const send = (signal: Signal) =>
-    void chanRef.current?.send({ type: "broadcast", event: "signal", payload: { from: userId, signal } });
+  async function send(signal: CallSignal, callId = activeRef.current?.call.id) {
+    if (!callId) return;
+    const { error } = await supabase.from("call_signals").insert({
+      call_id: callId, sender_id: userId, payload: JSON.parse(JSON.stringify(signal)),
+    });
+    if (error) throw error;
+  }
 
   async function setupPeer(call: Call, role: Role, local: MediaStream) {
     localRef.current = local;
@@ -117,7 +116,10 @@ export function CallProvider({ userId, children }: { userId: string; children: R
       if (current) update({ ...current, remote, phase: "live" });
     };
     pc.onicecandidate = (event) => {
-      if (event.candidate) send({ type: "ice", candidate: event.candidate.toJSON() });
+      if (event.candidate) void send({ type: "ice", candidate: event.candidate.toJSON() }).catch(() => {
+        toast.error("Could not send call connection details. Please try again.");
+        void hangup();
+      });
     };
     pc.onconnectionstatechange = () => {
       const current = activeRef.current;
@@ -128,15 +130,11 @@ export function CallProvider({ userId, children }: { userId: string; children: R
       }
     };
 
-    const channel = supabase.channel(`call-${call.id}`, { config: { broadcast: { self: false } } });
-    chanRef.current = channel;
-
-    const handleSignal = async (signal: Signal) => {
-      if (!pcRef.current) return;
-      const peer = pcRef.current;
+    const handleSignal = async (signal: CallSignal) => {
+      if (pcRef.current !== pc || activeRef.current?.call.id !== call.id) return;
+      const peer = pc;
       if (signal.type === "ready") {
         if (role === "callee") {
-          send({ type: "ready" });
           return;
         }
         if (offerCreated || peer.signalingState !== "stable") return;
@@ -144,7 +142,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
         try {
           const offer = await peer.createOffer();
           await peer.setLocalDescription(offer);
-          send({ type: "offer", sdp: offer });
+          await send({ type: "offer", sdp: { type: "offer", sdp: offer.sdp ?? "" } }, call.id);
         } catch (error) {
           offerCreated = false;
           throw error;
@@ -155,40 +153,65 @@ export function CallProvider({ userId, children }: { userId: string; children: R
         pendingIce.current = [];
         const answer = await peer.createAnswer();
         await peer.setLocalDescription(answer);
-        send({ type: "answer", sdp: answer });
+        await send({ type: "answer", sdp: { type: "answer", sdp: answer.sdp ?? "" } }, call.id);
       } else if (signal.type === "answer" && role === "caller") {
         await peer.setRemoteDescription(signal.sdp);
         for (const candidate of pendingIce.current) await peer.addIceCandidate(candidate);
         pendingIce.current = [];
       } else if (signal.type === "ice") {
-        if (peer.remoteDescription) await peer.addIceCandidate(signal.candidate);
-        else pendingIce.current.push(signal.candidate);
+        const candidate: RTCIceCandidateInit = {
+          ...(signal.candidate.candidate !== undefined ? { candidate: signal.candidate.candidate } : {}),
+          ...(signal.candidate.sdpMid !== undefined ? { sdpMid: signal.candidate.sdpMid } : {}),
+          ...(signal.candidate.sdpMLineIndex !== undefined ? { sdpMLineIndex: signal.candidate.sdpMLineIndex } : {}),
+          ...(signal.candidate.usernameFragment !== undefined ? { usernameFragment: signal.candidate.usernameFragment } : {}),
+        };
+        if (peer.remoteDescription) await peer.addIceCandidate(candidate);
+        else pendingIce.current.push(candidate);
       } else if (signal.type === "hangup") {
         cleanup();
       }
     };
 
-    channel.on("broadcast", { event: "signal" }, ({ payload }) => {
-      const { from, signal } = payload as { from: string; signal: Signal };
-      if (from === userId) return;
-      void handleSignal(signal).catch(() => {
-        toast.error("The call connection could not be established. Please try again.");
-        void hangup();
-      });
-    });
-
-    await new Promise<void>((resolve, reject) => {
-      const timeout = window.setTimeout(() => reject(new Error("Call channel timed out")), 10_000);
-      channel.subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          window.clearTimeout(timeout);
-          resolve();
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          window.clearTimeout(timeout);
-          reject(new Error(`Call channel ${status.toLowerCase()}`));
+    // Stored messages survive late joins and blocked websocket connections.
+    // Polls are serial; only the other participant's messages are read through RLS.
+    let stopped = false;
+    let timer: number | undefined;
+    let failures = 0;
+    const inbox = createSignalInbox(handleSignal);
+    const poll = async () => {
+      if (stopped) return;
+      try {
+        const { data, error } = await supabase.from("call_signals").select("id,payload")
+          .eq("call_id", call.id).neq("sender_id", userId)
+          .order("created_at", { ascending: true }).order("id", { ascending: true });
+        if (error) throw error;
+        for (const row of data ?? []) {
+          if (stopped) return;
+          await inbox(row.id, row.payload);
         }
-      });
-    });
+        failures = 0;
+      } catch {
+        failures += 1;
+        if (failures >= 3 && !stopped) {
+          toast.error("The call connection could not be established. Please try again.");
+          void hangup();
+          return;
+        }
+      }
+      if (!stopped) timer = window.setTimeout(() => void poll(), 700);
+    };
+    const connectionTimeout = window.setTimeout(() => {
+      if (pcRef.current === pc && pc.connectionState !== "connected") {
+        toast.error("The call could not connect. Try another network; some networks require a call relay.");
+        void hangup();
+      }
+    }, 60_000);
+    stopSignalsRef.current = () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      window.clearTimeout(connectionTimeout);
+    };
+    void poll();
   }
 
   async function startCall(otherId: string, conversationId: string | null, kind: "voice" | "video") {
@@ -210,7 +233,7 @@ export function CallProvider({ userId, children }: { userId: string; children: R
       }
       update({ call, role: "caller", phase: "ringing", local, remote: null });
       await setupPeer(call, "caller", local);
-      send({ type: "ready" });
+      await send({ type: "ready" });
     } catch (error) {
       local?.getTracks().forEach((track) => track.stop());
       const current = activeRef.current;
@@ -250,13 +273,13 @@ export function CallProvider({ userId, children }: { userId: string; children: R
       if (error || !acceptedCall) throw new Error("This call is no longer available");
       update({ ...current, call: acceptedCall, phase: "connecting", local });
       await setupPeer(current.call, "callee", local);
-      send({ type: "ready" });
+      await send({ type: "ready" });
     } catch (error) {
       local?.getTracks().forEach((track) => track.stop());
       if (error instanceof Error && error.message === "This call is no longer available") {
         toast.error(error.message);
         cleanup();
-      } else if (activeRef.current?.call.id === current.call.id && activeRef.current.phase === "ringing") {
+      } else if (activeRef.current?.call.id === current.call.id && activeRef.current?.phase === "ringing") {
         const message = callMediaErrorMessage(error);
         setMediaError(message);
         toast.error(message, { duration: 8000 });
@@ -273,9 +296,12 @@ export function CallProvider({ userId, children }: { userId: string; children: R
     const current = activeRef.current;
     if (!current) return;
     const status = current.phase === "ringing" ? (current.role === "callee" ? "declined" : "missed") : "ended";
-    send({ type: "hangup" });
-    await supabase.from("calls").update({ status, ended_at: new Date().toISOString() }).eq("id", current.call.id);
     cleanup();
+    try {
+      await send({ type: "hangup" }, current.call.id);
+    } catch { /* The stored call status also notifies the other participant. */ }
+    const { error } = await supabase.from("calls").update({ status, ended_at: new Date().toISOString() }).eq("id", current.call.id);
+    if (error) toast.error("Could not save the ended call. Check your connection.");
   }
 
   function toggleMute() {
@@ -315,7 +341,39 @@ export function CallProvider({ userId, children }: { userId: string; children: R
         }
       })
       .subscribe();
-    return () => void supabase.removeChannel(channel);
+    // HTTPS fallback also delivers incoming calls and remote hangups without Realtime.
+    let stopped = false;
+    let timer: number | undefined;
+    const pollCalls = async () => {
+      try {
+        const current = activeRef.current;
+        if (current) {
+          const { data } = await supabase.from("calls").select("*").eq("id", current.call.id).single();
+          if (!stopped && data && activeRef.current?.call.id === data.id) {
+            if (["declined", "missed", "ended"].includes(data.status)) cleanup();
+            else if (data.status === "accepted" && current.phase === "ringing" && current.role === "caller") {
+              update({ ...current, call: data, phase: "connecting" });
+            }
+          }
+        } else if (!busyRef.current) {
+          const { data } = await supabase.from("calls").select("*").eq("callee_id", userId)
+            .eq("status", "ringing").gte("created_at", new Date(Date.now() - 45_000).toISOString())
+            .order("created_at", { ascending: false }).limit(1).maybeSingle();
+          if (!stopped && data && !activeRef.current && !busyRef.current) {
+            update({ call: data, role: "callee", phase: "ringing", local: null, remote: null });
+          }
+        }
+      } finally {
+        if (!stopped) timer = window.setTimeout(() => void pollCalls(), 2_000);
+      }
+    };
+    void pollCalls();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      void supabase.removeChannel(channel);
+      cleanup();
+    };
   }, [userId, update, cleanup]);
 
   useEffect(() => {

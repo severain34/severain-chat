@@ -11,3 +11,5 @@
 
 - Keep Reels, Calls, AI Ask, Settings, and Notifications as central views selected from persistent chat navigation so social tools have full working space.
 - Administrative mutations use authenticated server functions with a database role check before privileged access and append-only audit records; never derive permissions from usernames.
+- Call negotiation uses validated, serially processed participant-only persisted signals with HTTPS polling; Realtime is only an incoming-call optimization, so late joins and websocket outages do not lose offers.
+- Computer installation uses manifest-only browser installation and a shared install-prompt provider; do not add offline caching without an explicit offline requirement.
