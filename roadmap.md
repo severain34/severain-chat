@@ -1,4 +1,5 @@
 
+- [ ] Current request: homepage download actions, hover-revealed desktop navigation and chat-options menu styling
 - [ ] Current priority: replace transient call broadcasts with durable participant-only call signaling; verify video, Accept and Decline
 - [ ] Add computer installation with the existing logo and a public installation page (online use)
 - [ ] Connect duhuze.com custom domain — blocked on the paid-plan requirement and domain setup

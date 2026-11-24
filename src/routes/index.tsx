@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { MessageCircle, Mic, Radio, Users } from "lucide-react";
+import { Download, MessageCircle, Mic, Radio, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/brand-logo";
 
@@ -46,12 +46,22 @@ function Landing() {
     <div className="min-h-screen bg-background">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
         <BrandLogo compact />
-        <Link
-          to="/auth"
-          className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-        >
-          Sign in
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/install"
+            className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline">Download app</span>
+            <span className="sm:hidden">Install</span>
+          </Link>
+          <Link
+            to="/auth"
+            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Sign in
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-6 pb-24">
@@ -64,12 +74,20 @@ function Landing() {
             Vuga Rwanda brings direct messages, groups, channels, voice notes and stories together — in real time, with a
             dark-first interface built for long conversations.
           </p>
-          <Link
-            to="/auth"
-            className="relative mt-8 inline-flex rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
-          >
-            Start messaging
-          </Link>
+          <div className="relative mt-8 flex flex-wrap gap-3">
+            <Link
+              to="/auth"
+              className="inline-flex items-center rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              Start messaging
+            </Link>
+            <Link
+              to="/install"
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-6 py-3 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-secondary"
+            >
+              <Download className="h-4 w-4" /> Download for computer
+            </Link>
+          </div>
         </section>
 
         <section className="grid gap-4 sm:grid-cols-2">

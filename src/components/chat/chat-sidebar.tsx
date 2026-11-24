@@ -18,9 +18,7 @@ import { NewChatDialog } from "@/components/chat/new-chat-dialog";
 import { ProfileDialog } from "@/components/chat/profile-dialog";
 import { StoriesPanel } from "@/components/chat/stories-panel";
 import { ChannelsPanel, ContactsPanel, SavedPanel } from "@/components/chat/side-panels";
-import { AiPanel, CallsPanel } from "@/components/chat/calls-panel";
-import { Phone, Sparkles } from "lucide-react";
-import { ReelsPanel } from "@/components/chat/reels-panel";
+import { Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LanguageSelect } from "@/components/chat/language-select";
 import { useI18n } from "@/lib/i18n";
@@ -128,7 +126,11 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
 
   return (
     <aside className={`flex h-full border-r border-border bg-surface ${className}`}>
-      <nav className="flex w-[76px] shrink-0 flex-col items-center border-r border-border bg-rail px-2 py-3">
+      <div className="group/nav relative w-[76px] shrink-0 border-r border-border bg-rail md:w-3">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-3 items-center justify-center md:flex">
+          <span className="h-16 w-1 rounded-r-full bg-primary/70 shadow-sm" />
+        </div>
+      <nav aria-label="Main navigation" className="flex h-full w-[76px] shrink-0 flex-col items-center border-r border-border bg-rail px-2 py-3 md:absolute md:inset-y-0 md:left-0 md:z-40 md:-translate-x-full md:border md:shadow-2xl md:opacity-0 md:transition-all md:duration-200 md:group-hover/nav:translate-x-0 md:group-hover/nav:opacity-100 md:group-focus-within/nav:translate-x-0 md:group-focus-within/nav:opacity-100">
         <BrandLogo compact className="mb-4" />
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
           {(
@@ -169,6 +171,7 @@ export function ChatSidebar({ userId, className = "", centralView, onCentralView
         </div>
         <LanguageSelect compact />
       </nav>
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-2 px-3 py-3">
