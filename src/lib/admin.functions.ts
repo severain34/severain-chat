@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const resources = ["profiles", "reels", "reel_comments", "stories", "conversations", "messages", "communities", "broadcast_lists", "calls", "follows", "reel_likes", "story_reactions", "message_reactions", "activity_notifications", "admin_audit_logs"] as const;
+export type AdminValue = string | number | boolean | null | AdminValue[] | { [key: string]: AdminValue };
+export type AdminRow = { [key: string]: AdminValue };
 const resourceSchema = z.enum(resources);
 const editable: Record<string, string[]> = {
   profiles: ["username", "display_name", "bio", "phone"], reels: ["caption"], reel_comments: ["body"], stories: ["caption"],
@@ -19,7 +21,7 @@ export const listAdminRecords = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const result = await supabaseAdmin.from(data.resource).select("*", { count: "exact" }).order("created_at", { ascending: false }).range(data.page * 30, data.page * 30 + 29);
     if (result.error) throw new Error("Could not load records");
-    return { rows: result.data as unknown as Record<string, unknown>[], count: result.count ?? 0, editable: editable[data.resource] ?? [] };
+    return { rows: result.data as unknown as AdminRow[], count: result.count ?? 0, editable: editable[data.resource] ?? [] };
   });
 
 export const mutateAdminRecord = createServerFn({ method: "POST" })
@@ -68,8 +70,8 @@ export const mutateAdminRecord = createServerFn({ method: "POST" })
         if (data.action === "create") result = await supabaseAdmin.from(data.resource).insert(values as never);
         else {
           let query = data.action === "delete" ? supabaseAdmin.from(data.resource).delete() : supabaseAdmin.from(data.resource).update(values as never);
-          if (data.id) query = query.eq("id", data.id);
-          else if (data.resource === "reel_likes" && data.reelId && data.userId) query = query.eq("reel_id", data.reelId).eq("user_id", data.userId);
+          if (data.id) query = query.filter("id", "eq", data.id);
+          else if (data.resource === "reel_likes" && data.reelId && data.userId) query = query.filter("reel_id", "eq", data.reelId).filter("user_id", "eq", data.userId);
           else throw new Error("Choose a record");
           result = await query.select();
           if (!result.error && !result.data?.length) throw new Error("Record no longer exists");

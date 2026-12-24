@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCalls } from "@/lib/calls";
 import { UserAvatar } from "@/components/user-avatar";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 
 function Media({ stream, muted, className }: { stream: MediaStream | null; muted?: boolean; className: string }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -14,7 +16,8 @@ function Media({ stream, muted, className }: { stream: MediaStream | null; muted
 }
 
 export function CallOverlay({ userId }: { userId: string }) {
-  const { active, accept, hangup, toggleMute, toggleCamera } = useCalls();
+  const { active, busy, mediaError, clearMediaError, accept, hangup, toggleMute, toggleCamera } = useCalls();
+  const { t } = useI18n();
   const [muted, setMuted] = useState(false);
   const [camOff, setCamOff] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -22,7 +25,10 @@ export function CallOverlay({ userId }: { userId: string }) {
   const { data: other } = useQuery({
     queryKey: ["profile", otherId],
     enabled: !!otherId,
-    queryFn: async () => (await supabase.from("profiles").select("*").eq("id", otherId!).single()).data,
+    queryFn: async () => {
+      if (!otherId) return null;
+      return (await supabase.from("profiles").select("*").eq("id", otherId).single()).data;
+    },
   });
 
   useEffect(() => {
@@ -57,57 +63,69 @@ export function CallOverlay({ userId }: { userId: string }) {
     };
   }, [active?.phase, active?.role]);
 
-  if (!active) return null;
+  if (!active) return mediaError ? (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/95 p-5">
+      <div role="alert" className="w-full max-w-md space-y-4 rounded-lg border border-border bg-surface p-6">
+        <VideoOff className="h-8 w-8 text-destructive" />
+        <p className="text-sm leading-6">{mediaError}</p>
+        <Button onClick={clearMediaError}>{t("back")}</Button>
+      </div>
+    </div>
+  ) : null;
   const video = active.call.kind === "video";
   const status =
     active.phase === "live"
       ? `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
       : active.phase === "connecting"
-        ? "Connecting…"
+        ? t("connectingCall")
         : active.role === "callee"
-          ? `Incoming ${video ? "video" : "voice"} call`
-          : "Ringing…";
+          ? `${t("incomingCall")} · ${video ? t("videoCall") : t("voiceCall")}`
+          : t("ringingCall");
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col items-center justify-between bg-background/95 p-8 backdrop-blur">
+    <div role="dialog" aria-label={video ? t("videoCall") : t("voiceCall")} className="fixed inset-0 z-[60] flex flex-col items-center justify-between overflow-y-auto bg-background/95 p-5 backdrop-blur">
       {video && active.remote ? (
-        <Media stream={active.remote} className="absolute inset-0 h-full w-full object-cover" />
+        <Media stream={active.remote} className="absolute inset-0 h-full w-full bg-media-stage object-contain" />
       ) : (
         !video && <Media stream={active.remote} className="hidden" />
       )}
       {video && active.local && (
-        <Media stream={active.local} muted className="absolute right-4 top-4 z-10 h-40 w-28 rounded-xl object-cover shadow-lg" />
+        <Media stream={active.local} muted className="absolute right-4 top-4 z-10 h-28 w-20 rounded-lg object-cover shadow-lg sm:h-40 sm:w-28" />
       )}
 
-      <div className="relative z-10 mt-12 flex flex-col items-center gap-3 text-center">
-        <UserAvatar name={other?.display_name ?? "…"} path={other?.avatar_url} size={112} />
-        <h2 className="font-display text-2xl font-semibold">{other?.display_name ?? "…"}</h2>
+      <div className="relative z-10 mt-4 flex max-w-md flex-col items-center gap-3 rounded-lg bg-background/85 px-5 py-4 text-center sm:mt-12">
+        {(!video || !active.remote) && <UserAvatar name={other?.display_name ?? "…"} path={other?.avatar_url} size={80} />}
+        <h2 className="max-w-full break-words font-display text-xl font-semibold">{other?.display_name ?? "…"}</h2>
         <p className="text-sm text-muted-foreground">{status}</p>
+        {mediaError && <p role="alert" className="text-sm leading-5 text-destructive">{mediaError}</p>}
       </div>
 
-      <div className="relative z-10 mb-8 flex items-center gap-5">
+      <div className="relative z-10 mb-3 mt-6 flex flex-wrap items-center justify-center gap-3 rounded-lg bg-background/85 p-4">
         {active.role === "callee" && active.phase === "ringing" ? (
           <>
-            <button type="button" aria-label="Decline" onClick={() => void hangup()} className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+            <Button variant="destructive" aria-label={t("declineCall")} onClick={() => void hangup()} className="h-12">
               <PhoneOff className="h-6 w-6" />
-            </button>
-            <button type="button" aria-label="Answer" onClick={() => void accept()} className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              {t("declineCall")}
+            </Button>
+            <Button disabled={busy} aria-label={t("acceptCall")} onClick={() => void accept()} className="h-12">
               {video ? <Video className="h-6 w-6" /> : <Phone className="h-6 w-6" />}
-            </button>
+              {busy ? t("connectingCall") : t("acceptCall")}
+            </Button>
           </>
         ) : (
           <>
-            <button type="button" aria-label={muted ? "Unmute" : "Mute"} onClick={() => setMuted(toggleMute())} className="flex h-14 w-14 items-center justify-center rounded-full border border-border bg-surface">
+            <Button variant="outline" size="icon" disabled={!active.local} aria-label={muted ? t("unmute") : t("mute")} title={muted ? t("unmute") : t("mute")} onClick={() => setMuted(toggleMute())} className="h-12 w-12 rounded-full">
               {muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-            </button>
+            </Button>
             {video && (
-              <button type="button" aria-label={camOff ? "Camera on" : "Camera off"} onClick={() => setCamOff(toggleCamera())} className="flex h-14 w-14 items-center justify-center rounded-full border border-border bg-surface">
+              <Button variant="outline" size="icon" disabled={!active.local} aria-label={camOff ? "Camera on" : "Camera off"} title={camOff ? "Camera on" : "Camera off"} onClick={() => setCamOff(toggleCamera())} className="h-12 w-12 rounded-full">
                 {camOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
-              </button>
+              </Button>
             )}
-            <button type="button" aria-label="End call" onClick={() => void hangup()} className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+            <Button variant="destructive" aria-label={t("endCall")} onClick={() => void hangup()} className="h-12">
               <PhoneOff className="h-6 w-6" />
-            </button>
+              {t("endCall")}
+            </Button>
           </>
         )}
       </div>

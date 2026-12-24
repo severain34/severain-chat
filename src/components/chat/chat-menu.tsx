@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Archive, BellOff, Bell, Info, MoreVertical, Pin, PinOff, Search, Timer } from "lucide-react";
+import { Archive, Bell, BellOff, Info, MoreVertical, Pin, PinOff, Search, Timer } from "lucide-react";
 import { setDisappearing, setMemberFlags, type Conversation, type Member } from "@/lib/chat";
 
 const TIMERS = [
@@ -9,6 +9,9 @@ const TIMERS = [
   { label: "1 day", value: 86400 },
   { label: "1 week", value: 604800 },
 ];
+
+const itemClass = "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left font-medium text-popover-foreground transition-colors hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none";
+const iconClass = "h-5 w-5 shrink-0 text-muted-foreground";
 
 export function ChatMenu({
   conversation,
@@ -26,7 +29,24 @@ export function ChatMenu({
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const muted = !!membership?.muted_until && new Date(membership.muted_until) > new Date();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   async function run(action: () => Promise<void>, message: string) {
     try {
@@ -41,53 +61,65 @@ export function ChatMenu({
   }
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <button
         type="button"
         aria-label="Chat options"
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-9 w-9 items-center justify-center rounded-xl border border-border text-muted-foreground hover:text-foreground"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <MoreVertical className="h-4 w-4" />
+        <MoreVertical className="h-5 w-5" />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-40 w-60 rounded-2xl border border-border bg-popover p-1.5 text-sm shadow-lg">
+        <div
+          role="menu"
+          aria-label="Chat options"
+          className="absolute right-0 top-11 z-40 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-popover p-2 text-sm text-popover-foreground shadow-2xl"
+        >
           <button
             type="button"
-            onClick={() => {
-              onSearch();
-              setOpen(false);
-            }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-accent"
-          >
-            <Search className="h-4 w-4" /> Search in chat
-          </button>
-          <button
-            type="button"
+            role="menuitem"
             onClick={() => {
               onInfo();
               setOpen(false);
             }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-accent"
+            className={itemClass}
           >
-            <Info className="h-4 w-4" /> Chat info
+            <Info className={iconClass} />
+            <span>{conversation.type === "direct" ? "Chat info" : "Group info"}</span>
           </button>
           <button
             type="button"
+            role="menuitem"
+            onClick={() => {
+              onSearch();
+              setOpen(false);
+            }}
+            className={itemClass}
+          >
+            <Search className={iconClass} />
+            <span>Search</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
             onClick={() =>
               void run(
                 () => setMemberFlags(conversation.id, userId, { pinned: !membership?.pinned }),
                 membership?.pinned ? "Chat unpinned" : "Chat pinned",
               )
             }
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-accent"
+            className={itemClass}
           >
-            {membership?.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
-            {membership?.pinned ? "Unpin chat" : "Pin chat"}
+            {membership?.pinned ? <PinOff className={iconClass} /> : <Pin className={iconClass} />}
+            <span>{membership?.pinned ? "Unpin chat" : "Pin chat"}</span>
           </button>
           <button
             type="button"
+            role="menuitem"
             onClick={() =>
               void run(
                 () =>
@@ -97,38 +129,42 @@ export function ChatMenu({
                 muted ? "Notifications on" : "Muted for 8 hours",
               )
             }
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-accent"
+            className={itemClass}
           >
-            {muted ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
-            {muted ? "Unmute" : "Mute 8 hours"}
+            {muted ? <Bell className={iconClass} /> : <BellOff className={iconClass} />}
+            <span>{muted ? "Unmute notifications" : "Mute notifications"}</span>
+            {!muted && <span className="ml-auto text-xs font-normal text-muted-foreground">8 hours</span>}
           </button>
           <button
             type="button"
+            role="menuitem"
             onClick={() =>
               void run(
                 () => setMemberFlags(conversation.id, userId, { archived: !membership?.archived }),
                 membership?.archived ? "Chat unarchived" : "Chat archived",
               )
             }
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-accent"
+            className={itemClass}
           >
-            <Archive className="h-4 w-4" /> {membership?.archived ? "Unarchive" : "Archive"}
+            <Archive className={iconClass} />
+            <span>{membership?.archived ? "Unarchive chat" : "Archive chat"}</span>
           </button>
 
-          <div className="mt-1 border-t border-border px-2.5 pb-1 pt-2">
-            <span className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Timer className="h-3.5 w-3.5" /> Disappearing messages
+          <div className="mx-2 my-2 border-t border-border" />
+          <div className="px-3 pb-2 pt-1">
+            <span className="flex items-center gap-3 font-medium">
+              <Timer className={iconClass} /> Disappearing messages
             </span>
-            <div className="mt-1.5 flex flex-wrap gap-1">
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {TIMERS.map((timer) => (
                 <button
                   key={timer.value}
                   type="button"
                   onClick={() => void run(() => setDisappearing(conversation.id, timer.value), "Timer updated")}
-                  className={`rounded-lg px-2 py-1 text-xs ${
+                  className={`rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
                     conversation.disappearing_seconds === timer.value
                       ? "bg-primary/15 text-primary"
-                      : "text-muted-foreground hover:bg-accent"
+                      : "bg-secondary text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {timer.label}

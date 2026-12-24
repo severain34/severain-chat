@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { listAdminRecords, mutateAdminRecord } from "@/lib/admin.functions";
+import type { AdminRow } from "@/lib/admin.functions";
 
 export function useIsAdmin(userId: string | null) {
   return useQuery({ queryKey: ["is-admin", userId], enabled: !!userId, queryFn: async () => {
@@ -24,7 +25,7 @@ export function AdminPanel() {
   const [resource, setResource] = useState<Resource>("profiles");
   const [page, setPage] = useState(0);
   const [term, setTerm] = useState("");
-  const [editor, setEditor] = useState<{ row: Record<string, unknown> | null; create: boolean } | null>(null);
+  const [editor, setEditor] = useState<{ row: AdminRow | null; create: boolean } | null>(null);
   const [values, setValues] = useState<Record<string, string>>( {} );
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,11 +33,11 @@ export function AdminPanel() {
   const mutate = useServerFn(mutateAdminRecord);
   const records = useQuery({ queryKey: ["admin-records", resource, page], queryFn: () => load({ data: { resource, page } }) });
   const canCreate = ["profiles", "communities", "broadcast_lists", "conversations"].includes(resource);
-  async function remove(row: Record<string, unknown>) {
+  async function remove(row: AdminRow) {
     if (!window.confirm(resource === "profiles" ? "Deactivate this account? This cannot be undone here." : "Delete this record permanently?")) return;
     setBusy(true);
     try {
-      await mutate({ data: { resource, action: "delete", values: {}, ...(typeof row.id === "string" ? { id: row.id } : {}), ...(typeof row.reel_id === "string" && typeof row.user_id === "string" ? { reelId: row.reel_id, userId: row.user_id } : {}) } });
+      await mutate({ data: { resource, action: "delete", values: {}, ...(typeof row["id"] === "string" ? { id: row["id"] } : {}), ...(typeof row["reel_id"] === "string" && typeof row["user_id"] === "string" ? { reelId: row["reel_id"], userId: row["user_id"] } : {}) } });
       toast.success("Record removed"); void records.refetch();
     } catch (error) { toast.error(error instanceof Error ? error.message : "Operation failed"); }
     finally { setBusy(false); }
@@ -51,8 +52,8 @@ export function AdminPanel() {
     </div>
     {records.isPending && <p className="py-10 text-muted-foreground">Loading records…</p>}
     {records.isError && <p role="alert" className="py-6 text-destructive">{records.error instanceof Error ? records.error.message : "Could not load records"}</p>}
-    <div className="divide-y divide-border">{records.data?.rows.filter(row => JSON.stringify(row).toLowerCase().includes(term.toLowerCase())).map((row, index) => <article key={String(row.id ?? `${row.reel_id}-${row.user_id}-${index}`)} className="flex items-center gap-3 py-4">
-      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{String(row.display_name ?? row.username ?? row.caption ?? row.body ?? row.name ?? row.action ?? row.kind ?? row.id ?? resource)}</p><p className="mt-1 truncate text-xs text-muted-foreground">{String(row.username ? `@${row.username}` : row.status ?? row.outcome ?? row.created_at ?? "")}</p>
+    <div className="divide-y divide-border">{records.data?.rows.filter(row => JSON.stringify(row).toLowerCase().includes(term.toLowerCase())).map((row, index) => <article key={String(row["id"] ?? `${row["reel_id"]}-${row["user_id"]}-${index}`)} className="flex items-center gap-3 py-4">
+      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{String(row["display_name"] ?? row["username"] ?? row["caption"] ?? row["body"] ?? row["name"] ?? row["action"] ?? row["kind"] ?? row["id"] ?? resource)}</p><p className="mt-1 truncate text-xs text-muted-foreground">{String(row["username"] ? `@${row["username"]}` : row["status"] ?? row["outcome"] ?? row["created_at"] ?? "")}</p>
         <details className="mt-1 text-xs text-muted-foreground"><summary className="cursor-pointer">Details</summary><dl className="mt-2 grid gap-1">{Object.entries(row).map(([key, value]) => <div key={key} className="break-words"><dt className="inline font-semibold">{key}: </dt><dd className="inline">{typeof value === "object" ? JSON.stringify(value) : String(value ?? "—")}</dd></div>)}</dl></details>
       </div>
       {!!records.data?.editable.length && <Button variant="ghost" size="icon" aria-label="Edit record" title="Edit record" disabled={busy} onClick={() => { setValues(Object.fromEntries((records.data?.editable ?? []).map(field => [field, String(row[field] ?? "")]))); setEditor({ row, create: false }); }}><Pencil /></Button>}
@@ -64,7 +65,7 @@ export function AdminPanel() {
       <form className="space-y-3" onSubmit={async event => {
         event.preventDefault(); setBusy(true);
         try {
-          const id = editor?.row?.id;
+          const id = editor?.row?.["id"];
           await mutate({ data: { resource, action: editor?.create ? resource === "profiles" ? "invite" : "create" : "update", values, ...(typeof id === "string" ? { id } : {}), ...(editor?.create && resource === "profiles" ? { email } : {}) } });
           setEditor(null); toast.success("Saved"); void records.refetch();
         } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save"); } finally { setBusy(false); }

@@ -16,6 +16,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { I18nProvider } from "@/lib/i18n";
+import { InstallProvider } from "@/lib/install";
 
 function NotFoundComponent() {
   return (
@@ -85,6 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Vuga Rwanda" },
       { name: "description", content: "Vuga Rwanda is a real-time messenger for private chats, groups, calls, Reels and stories." },
       { name: "author", content: "Vuga Rwanda" },
+      { name: "theme-color", content: "#009977" },
       { property: "og:title", content: "Vuga Rwanda" },
       { property: "og:description", content: "Real-time private chats, groups, calls, Reels and stories." },
       { property: "og:type", content: "website" },
@@ -98,7 +100,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/app-icon-192.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -139,7 +142,7 @@ function RootComponent() {
       <ThemeProvider>
         <I18nProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
+          <InstallProvider><Outlet /></InstallProvider>
           <Toaster position="top-center" />
         </I18nProvider>
       </ThemeProvider>

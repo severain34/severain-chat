@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Ban, Bell, BellRing, Eye, Languages, LogOut, Moon, Palette, Pencil, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Ban, Bell, BellRing, Download, Eye, Languages, LogOut, Moon, Palette, Pencil, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Profile } from "@/lib/chat";
@@ -144,6 +145,8 @@ export function SettingsPanel({ profile, onProfileSaved, onSignOut }: {
             ))}
           </div>
         </section>
+
+        <Button asChild variant="outline" className="w-full"><Link to="/install"><Download />{t("installComputer")}</Link></Button>
 
         <AlertDialog>
           <AlertDialogTrigger asChild><Button variant="outline" className="w-full text-destructive hover:text-destructive"><LogOut />{t("logout")}</Button></AlertDialogTrigger>

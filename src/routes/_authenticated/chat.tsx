@@ -18,7 +18,7 @@ import { useSocialRealtime } from "@/lib/social";
 import type { CentralView } from "@/components/chat/chat-sidebar";
 
 export const Route = createFileRoute("/_authenticated/chat")({
-  validateSearch: (search: Record<string, unknown>): { reel?: string } => typeof search.reel === "string" && /^[0-9a-f-]{36}$/i.test(search.reel) ? { reel: search.reel } : {},
+  validateSearch: (search: Record<string, unknown>): { reel?: string } => typeof search["reel"] === "string" && /^[0-9a-f-]{36}$/i.test(search["reel"]) ? { reel: search["reel"] } : {},
   head: () => ({ meta: [
     { title: "Messages — Vuga Rwanda" },
     { name: "description", content: "Private chats, Reels, calls, AI Ask, and account settings." },
